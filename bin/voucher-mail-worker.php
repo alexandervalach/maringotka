@@ -149,7 +149,13 @@ SQL);
         throw $error;
       }
 
-      error_log('Voucher mail failed (' . get_class($error) . ').');
+      // error_log('Voucher mail failed (' . get_class($error) . ').');
+
+      error_log(
+        'Voucher mail failed (' . get_class($error) . '): '
+        . $error->getMessage()
+      );
+
       $retry = $pdo->prepare(<<<'SQL'
 UPDATE gift_voucher_mail_outbox
 SET attempts = attempts + 1,
