@@ -22,6 +22,9 @@ use Nette\Application\UI\Form;
 final class BookingPresenter extends BasePresenter
 {
   private bool $requestSubmitted = false;
+
+  /** @var array{number: string, arrival: string, departure: string, nights: int, guest_name: string, guest_email: string, services: list<string>, total: string, voucher: bool}|null */
+  private ?array $submittedSummary = null;
   /**
    * @param Translator $translator Shared SK/EN translator.
    * @param BookingRepository $bookings Reservation storage.
@@ -101,6 +104,7 @@ final class BookingPresenter extends BasePresenter
       $calendarEnd->format('Y-m-d'),
     ));
     $this->template->add('requestSubmitted', $this->requestSubmitted);
+    $this->template->add('submittedSummary', $this->submittedSummary);
   }
 
   /**
@@ -138,7 +142,7 @@ final class BookingPresenter extends BasePresenter
         ];
 
         if ($voucherCode !== '') {
-          $this->bookings->requestWithVoucher($guestDetails, $voucherCode);
+          $token = $this->bookings->requestWithVoucher($guestDetails, $voucherCode);
         } else {
           // The browser total is display-only. Recalculate the ordinary stay server-side.
           $quote = (new BookingPriceCalculator())->calculate($arrival, $departure, $this->pricing->getPrices(), [
@@ -148,7 +152,7 @@ final class BookingPresenter extends BasePresenter
             'frizzante' => (int) ($values['frizzante'] ?? 0),
             'canvas_bag' => (int) ($values['canvas_bag'] ?? 0),
           ]);
-          $this->bookings->request($guestDetails, $minimum, $quote);
+          $token = $this->bookings->request($guestDetails, $minimum, $quote);
         }
       } catch (BookingUnavailableException $error) {
         $form->addError('Zvolený termín bol medzičasom obsadený.');
@@ -157,7 +161,44 @@ final class BookingPresenter extends BasePresenter
         $form->addError($error->getMessage());
         return;
       }
-      // Display confirmation without exposing internal cancellation credentials.
+      // Read exactly the saved reservation and its authoritative price snapshot.
+      // Never expose the cancellation token or other internal credentials.
+      $record = $this->bookings->confirmationForToken($token);
+      if ($record !== null) {
+        $quote = $record['quote'];
+        $en = $this->getParameter('locale') === 'en';
+        $serviceNames = [
+          'wellness' => $en ? 'Private wellness' : 'Súkromný wellness',
+          'breakfast' => $en ? 'Breakfast' : 'Raňajky',
+          'romance' => $en ? 'Romantic surprise' : 'Romantické prekvapenie',
+          'frizzante' => 'Frizzante',
+          'canvas_bag' => $en ? 'Canvas bag' : 'Plátená taška',
+        ];
+        $services = [];
+        $items = $quote['items'] ?? [];
+        foreach (is_array($items) ? $items : [] as $item) {
+          if (!is_array($item)) {
+            continue;
+          }
+          $code = (string) ($item['code'] ?? '');
+          $count = (int) ($item['quantity'] ?? 0);
+          if ($count > 0 && isset($serviceNames[$code])) {
+            $services[] = $serviceNames[$code] . ($count > 1 ? ' × ' . $count : '');
+          }
+        }
+        $voucher = isset($quote['gift_voucher_id']) && (int) $quote['gift_voucher_id'] > 0;
+        $this->submittedSummary = [
+          'number' => 'R-' . str_pad((string) $record['id'], 6, '0', STR_PAD_LEFT),
+          'arrival' => (new \DateTimeImmutable($arrival))->format('d.m.Y'),
+          'departure' => (new \DateTimeImmutable($departure))->format('d.m.Y'),
+          'nights' => (int) ($quote['nights'] ?? 0),
+          'guest_name' => trim($guestDetails['guest_name']),
+          'guest_email' => trim($guestDetails['guest_email']),
+          'services' => $services,
+          'total' => number_format((int) ($quote['total_cents'] ?? 0) / 100, 2, ',', ' ') . ' €',
+          'voucher' => $voucher,
+        ];
+      }
       $this->requestSubmitted = true;
     };
     return $form;

@@ -4,23 +4,55 @@
   <p class="eyebrow inner-eyebrow">Maringotka na Závadke</p>
   {if $locale === 'en'}
     <h1>Reservation request</h1>
-    <p class="page-lead">Select arrival and departure dates. A request is not a confirmed booking.</p>
-    <p data-booking-minimum>Minimum stay: {$minimumNights} {if $minimumNights === 1}night{else}nights{/if}.</p>
+    <p class="page-lead">{if $requestSubmitted}Your request details are below.{else}Select arrival and departure dates. A request is not a confirmed booking.{/if}</p>
+    <p n:if="!$requestSubmitted" data-booking-minimum>Minimum stay: {$minimumNights} {if $minimumNights === 1}night{else}nights{/if}.</p>
   {else}
     <h1>Žiadosť o rezerváciu</h1>
-    <p class="page-lead">Vyberte termín pobytu. Žiadosť nie je automatickým potvrdením rezervácie.</p>
-    <p data-booking-minimum>Minimálny pobyt: {$minimumNights} {if $minimumNights === 1}noc{else}nocí{/if}.</p>
+    <p class="page-lead">{if $requestSubmitted}Nižšie nájdete prehľad svojej žiadosti.{else}Vyberte termín pobytu. Žiadosť nie je automatickým potvrdením rezervácie.{/if}</p>
+    <p n:if="!$requestSubmitted" data-booking-minimum>Minimálny pobyt: {$minimumNights} {if $minimumNights === 1}noc{else}nocí{/if}.</p>
   {/if}
   {if $requestSubmitted}
-    <div class="booking-feedback" role="status" aria-live="polite">
-      <div class="booking-feedback-message booking-feedback-success">
-        {if $locale === 'en'}
-          <p><strong>Request received.</strong> Your reservation request is awaiting approval; it is not confirmed yet.</p>
-        {else}
-          <p><strong>Žiadosť bola prijatá.</strong> Termín čaká na schválenie. Rezervácia zatiaľ nie je potvrdená.</p>
-        {/if}
+    <section class="booking-confirmation" aria-labelledby="booking-confirmation-heading">
+      <div class="booking-confirmation__heading">
+        <span class="booking-confirmation__icon" aria-hidden="true">✓</span>
+        <div>
+          <h2 id="booking-confirmation-heading">{if $locale === 'en'}Your request has been received{else}Žiadosť o rezerváciu sme prijali{/if}</h2>
+          <p>{if $locale === 'en'}Thank you. Your dates are awaiting approval; this is not yet a confirmed reservation.{else}Ďakujeme. Vybraný termín čaká na schválenie. Rezervácia zatiaľ nie je potvrdená.{/if}</p>
+        </div>
       </div>
-    </div>
+      {if $submittedSummary !== null}
+        <div class="booking-confirmation__details">
+          <h3>{if $locale === 'en'}Request summary{else}Zhrnutie žiadosti{/if}</h3>
+          <dl>
+            <div><dt>{if $locale === 'en'}Reservation number{else}Číslo rezervácie{/if}</dt><dd><strong>{$submittedSummary['number']}</strong></dd></div>
+            <div><dt>{if $locale === 'en'}Guest{else}Hosť{/if}</dt><dd>{$submittedSummary['guest_name']}</dd></div>
+            <div><dt>{if $locale === 'en'}Arrival{else}Príchod{/if}</dt><dd>{$submittedSummary['arrival']}</dd></div>
+            <div><dt>{if $locale === 'en'}Departure{else}Odchod{/if}</dt><dd>{$submittedSummary['departure']}</dd></div>
+            <div><dt>{if $locale === 'en'}Number of nights{else}Počet nocí{/if}</dt><dd>{$submittedSummary['nights']}</dd></div>
+
+            <div>
+              <dt>{if $locale === 'en'}Extras{else}Doplnkové služby{/if}</dt>
+              <dd>
+                {if count($submittedSummary['services']) > 0}
+                  {foreach $submittedSummary['services'] as $service}
+                    <div>{$service}</div>
+                  {/foreach}
+                {else}
+                  {if $locale === 'en'}None{else}Bez doplnkov{/if}
+                {/if}
+              </dd>
+            </div>
+
+            <div class="booking-confirmation__amount"><dt>{if $submittedSummary['voucher']}{if $locale === 'en'}Amount due for voucher stay{else}Doplatok pri pobyte na poukaz{/if}{else}{if $locale === 'en'}Estimated total{else}Orientačná cena spolu{/if}{/if}</dt><dd>{$submittedSummary['total']}</dd></div>
+            <div><dt>E-mail</dt><dd>{$submittedSummary['guest_email']}</dd></div>
+          </dl>
+        </div>
+        <p class="booking-confirmation__next"><strong>{if $locale === 'en'}Check your email.{else}Skontrolujte si e-mail.{/if}</strong> {if $locale === 'en'}We will send the request details to <strong>{$submittedSummary['guest_email']}</strong>. Delivery can take a few minutes; also check your spam folder. You will receive a separate message after the reservation has been reviewed.{else}Podrobnosti žiadosti vám zašleme na <strong>{$submittedSummary['guest_email']}</strong>. Doručenie môže trvať niekoľko minút. Skontrolujte aj priečinok Spam. Po posúdení rezervácie vám príde ďalší e-mail.{/if}</p>
+      {else}
+        <p class="booking-confirmation__next">{if $locale === 'en'}Please check your email for the reservation details, including the spam folder.{else}Skontrolujte si e-mail s podrobnosťami rezervácie, prípadne aj priečinok Spam.{/if}</p>
+      {/if}
+      <p class="booking-confirmation__contact">{if $locale === 'en'}Didn't receive an email or need help?{else}Neprišiel vám e-mail alebo potrebujete niečo upresniť?{/if} <a href="{$paths['contact']}">{if $locale === 'en'}Contact us{else}Kontaktujte nás{/if}</a>.</p>
+    </section>
   {else}
   {if $flashes}
     <div class="booking-feedback" role="status" aria-live="polite">

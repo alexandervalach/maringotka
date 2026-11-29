@@ -877,3 +877,21 @@ body { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column;
   .gallery-lightbox-next { right:.25rem; }
   .gallery-lightbox button { width:2.3rem; height:2.3rem; }
 }
+
+/* Confirmation shown after a successful public reservation request. */
+.booking-confirmation { max-width: 920px; margin: 2rem 0 3rem; padding: clamp(1.2rem, 3vw, 2.2rem); border: 1px solid var(--line, #ddd6cb); border-radius: 18px; background: #fff; }
+.booking-confirmation__heading { display: flex; align-items: flex-start; gap: 1rem; }
+.booking-confirmation__heading h2 { margin: 0 0 .45rem; font-size: clamp(1.4rem, 2.7vw, 2rem); }
+.booking-confirmation__heading p { margin: 0; }
+.booking-confirmation__icon { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; color: #fff; background: #244735; font-size: 1.4rem; }
+.booking-confirmation__details { margin-top: 1.8rem; padding: 1.3rem; background: #f9f7f2; border-radius: 12px; }
+.booking-confirmation__details h3 { margin: 0 0 1rem; }
+.booking-confirmation__details dl { margin: 0; }
+.booking-confirmation__details dl > div { display: grid; grid-template-columns: minmax(130px, 1fr) 2fr; gap: 1rem; padding: .65rem 0; border-bottom: 1px solid #e5dfd4; }
+.booking-confirmation__details dl > div:last-child { border-bottom: 0; }
+.booking-confirmation__details dt { color: #526457; }
+.booking-confirmation__details dd { margin: 0; overflow-wrap: anywhere; }
+.booking-confirmation__amount { font-weight: 700; }
+.booking-confirmation__next { margin: 1.5rem 0 .7rem; }
+.booking-confirmation__contact { margin-bottom: 0; }
+@media (max-width: 560px) { .booking-confirmation__details dl > div { grid-template-columns: 1fr; gap: .15rem; } }

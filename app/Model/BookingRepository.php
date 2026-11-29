@@ -172,6 +172,35 @@ final class BookingRepository extends Repository
   }
 
   /**
+   * Reads public confirmation details of a request just created in this session.
+   * The secret cancellation token is only used for lookup and never returned to the page.
+   *
+   * @return array{id: int, quote: array<string, mixed>}|null
+   */
+  public function confirmationForToken(string $token): ?array
+  {
+    $row = $this->getTable()
+      ->where('cancellation_token_hash', hash('sha256', $token))
+      ->fetch();
+    if ($row === null) {
+      return null;
+    }
+
+    $quote = $row['price_quote'];
+    if (is_string($quote)) {
+      $quote = json_decode($quote, true);
+    }
+    if (!is_array($quote)) {
+      return null;
+    }
+
+    return [
+      'id' => (int) $row['id'],
+      'quote' => $quote,
+    ];
+  }
+
+  /**
    * Reserve a prepaid gift voucher and its stay atomically.
    * A voucher covers only the snapshotted nights and included services.
    * The database booking exclusion constraint remains authoritative.
