@@ -113,6 +113,7 @@ voucher.unavailable: "Darčekové poukazy momentálne nie sú k dispozícii."
 voucher.bookInstead: "Spravte si radosť rezerváciou termínu pobytu."
 voucher.bookStay: "Rezervovať pobyt"
 
+booking.calendar.closed: "Uzavreté – nedostupné"
 booking.requestTitle: "Žiadosť o rezerváciu"
 booking.leadSubmitted: "Nižšie nájdete prehľad svojej žiadosti."
 booking.leadForm: "Vyberte termín pobytu. Žiadosť nie je automatickým potvrdením rezervácie."

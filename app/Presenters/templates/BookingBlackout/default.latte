@@ -1,0 +1,51 @@
+{layout '../@admin.latte'}
+{block pageTitle}Uzavreté termíny{/block}
+
+{block content}
+<main class="container inner-page cms-editor">
+  <section class="info-card">
+    <h1>Uzavreté termíny</h1>
+    <p class="page-lead">Vyberte noci, počas ktorých sa nemajú prijímať rezervácie. Uzatvorené dni sa verejne zobrazia sivou farbou.</p>
+    <p>Príklad: od <strong>24. 12.</strong> do <strong>26. 12.</strong> (vrátane) zablokuje tri noci. Odchod 24. 12. aj príchod 27. 12. zostanú možné, ak sú inak voľné.</p>
+    <p>Ak termín už obsahuje čakajúcu alebo potvrdenú rezerváciu, uzávierka sa nevytvorí. Najprv treba túto rezerváciu vyriešiť.</p>
+
+    {include '../_adminFlashes.latte'}
+    <div class="cms-form">
+      {form closeForm}
+        <ul class="cms-form-errors" n:if="$form->hasErrors()">
+          <li n:foreach="$form->getErrors() as $error">{$error}</li>
+        </ul>
+        {label first /}{input first}
+        {label last /}{input last}
+        {label reason /}{input reason}
+        {input save}
+      {/form}
+    </div>
+  </section>
+
+  <section class="info-card">
+    <h2>Aktuálne uzávierky</h2>
+    {if $blackouts === []}
+      <p>Momentálne nie sú nastavené žiadne uzavreté termíny.</p>
+    {else}
+      <ul>
+        {foreach $blackouts as $block}
+          <li>
+            <strong>{$block['start']|date:'d.m.Y'} – {$block['last']|date:'d.m.Y'}</strong>
+            {if $block['reason'] !== ''} — {$block['reason']}{/if}
+          </li>
+        {/foreach}
+      </ul>
+      <div class="cms-form">
+        {form openForm}
+          <ul class="cms-form-errors" n:if="$form->hasErrors()">
+            <li n:foreach="$form->getErrors() as $error">{$error}</li>
+          </ul>
+          {label id /}{input id}
+          {input remove}
+        {/form}
+      </div>
+    {/if}
+  </section>
+</main>
+{/block}

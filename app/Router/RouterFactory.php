@@ -47,15 +47,9 @@ final class RouterFactory
     $router->addRoute('admin/mail-templates/received', 'PaymentSettings:received');
     $router->addRoute('admin/mail-templates', 'PaymentSettings:received');
     
-    $router->addRoute('admin/booking-calendar', [
-      'presenter' => 'BookingCalendar',
-      'action' => 'default',
-    ]);
-    
-    $router->addRoute('admin/booking-overview', [
-      'presenter' => 'BookingOverview',
-      'action' => 'default',
-    ]);
+    $router->addRoute('admin/booking-calendar', 'BookingCalendar:default');
+    $router->addRoute('admin/booking-overview', 'BookingOverview:default');
+    $router->addRoute('admin/booking-blackouts', 'BookingBlackout:default');
 
     $router->addRoute('admin', ['presenter' => 'Admin', 'action' => 'default']);
     

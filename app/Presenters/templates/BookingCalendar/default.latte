@@ -5,6 +5,10 @@
 {block content}
 {var $currentDate = date('Y-m-d')}
 <main class="container inner-page booking-calendar-admin">
+  <nav aria-label="Administrácia">
+    <a class="back-link" href="/admin">← Administrácia</a>
+  </nav>
+
   <div class="booking-calendar-admin__heading">
     <div>
       <h1>Kalendár rezervácií</h1>
@@ -27,17 +31,26 @@
       <span><i class="booking-calendar-admin__swatch booking-calendar-admin__swatch--pending" aria-hidden="true"></i> Čaká na potvrdenie ({$pendingCount})</span>
       <span><i class="booking-calendar-admin__swatch booking-calendar-admin__swatch--confirmed" aria-hidden="true"></i> Potvrdená · zaplatená</span>
       <span><i class="booking-calendar-admin__swatch booking-calendar-admin__swatch--unpaid" aria-hidden="true"></i> Potvrdená · nezaplatená</span>
+      <span><i class="booking-calendar-admin__swatch booking-calendar-admin__swatch--closed" aria-hidden="true"></i> Uzavreté termíny</span>
       <span class="booking-calendar-admin__legend-note">Odchodový deň je voľný, ak v ňom nezačína iný pobyt.</span>
     </div>
 
+    <p><a href="/admin/booking-blackouts">Spravovať uzavreté termíny</a></p>
     <div class="booking-calendar-admin__desktop">
       <div class="booking-calendar-admin__weekdays" aria-hidden="true">
         <span>Po</span><span>Ut</span><span>St</span><span>Št</span><span>Pi</span><span>So</span><span>Ne</span>
       </div>
       <div class="booking-calendar-admin__grid">
         {foreach $days as $day}
-          <div class="booking-calendar-admin__day {$day['inMonth'] ? '' : 'booking-calendar-admin__day--outside'} {$day['today'] ? 'booking-calendar-admin__day--today' : ''} {$day['date'] < $currentDate ? 'booking-calendar-admin__day--past' : ''}">
+          {var $isClosed = false}
+          {foreach $closedIntervals as $closed}
+            {if $closed['start'] <= $day['date'] && $day['date'] < $closed['end']}
+              {var $isClosed = true}
+            {/if}
+          {/foreach}
+          <div class="booking-calendar-admin__day {$isClosed ? 'booking-calendar-admin__day--closed' : ''} {$day['inMonth'] ? '' : 'booking-calendar-admin__day--outside'} {$day['today'] ? 'booking-calendar-admin__day--today' : ''} {$day['date'] < $currentDate ? 'booking-calendar-admin__day--past' : ''}">
             <span class="booking-calendar-admin__date">{$day['day']}</span>
+            {if $isClosed}<span class="booking-calendar-admin__closed-label">Uzavreté</span>{/if}
             {foreach $day['items'] as $item}
               <details class="booking-calendar-admin__preview booking-calendar-admin__preview--{$item['status']}">
                 <summary class="booking-calendar-admin__event booking-calendar-admin__event--{$item['status'] === 'pending' ? 'pending' : ($item['paymentStatus'] === 'paid' ? 'confirmed' : 'unpaid')}" aria-label="Náhľad rezervácie číslo {$item['id']}">
@@ -53,6 +66,14 @@
     </div>
 
     <div class="booking-calendar-admin__mobile">
+      {if $closedIntervals !== []}
+        <p><strong>Uzávierky v tomto mesiaci:</strong></p>
+        <ul>
+          {foreach $closedIntervals as $closed}
+            <li>{$closed['start']|date:'d.m.Y'} – {$closed['last']|date:'d.m.Y'}</li>
+          {/foreach}
+        </ul>
+      {/if}
       {if count($agenda) === 0}
         <p>V tomto mesiaci nie sú žiadne čakajúce ani potvrdené pobyty.</p>
       {else}

@@ -1,5 +1,6 @@
 {block content}
 <main id="main" class="inner-page container">
+  <a class="back-link" href="{$paths['default']}">← {_'messages.navigation.home'}</a>
   <p class="eyebrow inner-eyebrow">Maringotka na Závadke</p>
   <h1>{_'messages.booking.requestTitle'}</h1>
   <p class="page-lead">{if $requestSubmitted}{_'messages.booking.leadSubmitted'}{else}{_'messages.booking.leadForm'}{/if}</p>
@@ -61,6 +62,7 @@
     data-until="{$calendarUntil}"
     data-min-nights="{$minimumNights}"
     data-voucher-check-url="{link checkVoucher, locale => $locale}"
+    data-closed-label="{_'messages.booking.calendar.closed'}"
     data-locale="{$locale}"
     aria-label="{_'messages.booking.calendar.label'}">
     <h2>{_'messages.booking.calendar.title'}</h2>
@@ -71,6 +73,9 @@
       {foreach $blockedIntervals as $interval}
         <span data-start="{$interval['start']}" data-end="{$interval['end']}"></span>
       {/foreach}
+      {foreach $closedIntervals as $interval}
+        <span data-start="{$interval['start']}" data-end="{$interval['end']}" data-closure></span>
+      {/foreach}
     </div>
     <div class="booking-calendar-controls" hidden>
       <button type="button" class="booking-calendar-prev" aria-label="{_'messages.booking.calendar.previous'}">‹</button>
@@ -80,7 +85,7 @@
     <div class="booking-calendar-days" hidden></div>
     <p class="booking-calendar-message" role="status" aria-live="polite"></p>
     <p class="booking-calendar-selection" data-booking-dates hidden aria-live="polite"></p>
-    <p class="booking-calendar-legend"><span class="booking-calendar-occupied-swatch"></span> {_'messages.booking.calendar.occupied'}</p>
+    <p class="booking-calendar-legend"><span class="booking-calendar-occupied-swatch"></span> {_'messages.booking.calendar.occupied'} <span class="booking-calendar-closed-swatch"></span> {_'messages.booking.calendar.closed'}</p>
   </div>
   <div class="cms-form booking-form">
     {form bookingForm}
@@ -149,7 +154,7 @@
   </div>
   {/if}
 </main>
-  <script src="/assets/js/booking-calendar.js?v=20261124-2" defer></script>
+  <script src="/assets/js/booking-calendar.js?v=20261129-blackouts" defer></script>
   <script src="/assets/js/booking-quote.js?v=20261124-2" defer></script>
   <script src="/assets/js/booking-voucher.js?v=20261124-2" defer></script>
 {/block}

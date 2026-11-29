@@ -7,6 +7,7 @@ namespace App\Presenters;
 use App\Forms\BookingFormFactory;
 use App\Localization\SupportedLocales;
 use App\Model\BookingRepository;
+use App\Model\BookingBlackoutRepository;
 use App\Model\GiftVoucherRepository;
 use App\Model\BookingPriceCalculator;
 use App\Model\BookingUnavailableException;
@@ -34,6 +35,7 @@ final class BookingPresenter extends BasePresenter
   public function __construct(
     private readonly Translator $translator,
     private readonly BookingRepository $bookings,
+    private readonly BookingBlackoutRepository $blackouts,
     private readonly PricingRepository $pricing,
     private readonly BookingFormFactory $forms,
     private readonly GiftVoucherRepository $vouchers,
@@ -82,9 +84,11 @@ final class BookingPresenter extends BasePresenter
   {
     parent::beforeRender();
     $locale = $this->getParameter('locale');
+    
     if (!is_string($locale) || !SupportedLocales::isSupported($locale)) {
       $this->error('Unknown language.', 404);
     }
+
     $this->translator->setLocale($locale);
     $this->template->setTranslator($this->translator, $locale);
     $this->template->add('locale', $locale);
@@ -94,15 +98,23 @@ final class BookingPresenter extends BasePresenter
     $this->template->add('minimumNights', $this->pricing->getPrices()['minimum_nights']);
     $this->template->add('bookingPrices', $this->pricing->getPrices());
     $this->template->add('maxNights', BookingPriceCalculator::MAX_NIGHTS);
+    
     // Only future blocking stays are exposed; no guest information is returned.
     $today = new \DateTimeImmutable('today');
     $calendarEnd = $today->modify('first day of this month')->modify('+12 months');
     $this->template->add('calendarToday', $today->format('Y-m-d'));
     $this->template->add('calendarUntil', $calendarEnd->format('Y-m-d'));
+    
     $this->template->add('blockedIntervals', $this->bookings->blockedIntervals(
       $today->format('Y-m-d'),
       $calendarEnd->format('Y-m-d'),
     ));
+
+    $this->template->add('closedIntervals', $this->blackouts->intervals(
+      $today->format('Y-m-d'),
+      $calendarEnd->format('Y-m-d'),
+    ));
+
     $this->template->add('requestSubmitted', $this->requestSubmitted);
     $this->template->add('submittedSummary', $this->submittedSummary);
   }
@@ -114,11 +126,13 @@ final class BookingPresenter extends BasePresenter
   {
     $locale = $this->getParameter('locale');
     $form = $this->forms->create($locale === 'en' ? 'en' : 'sk');
+
     $form->onSuccess[] = function (Form $form): void {
       $values = $form->getValues('array');
       $arrival = (string) $values['arrival_date'];
       $departure = (string) $values['departure_date'];
       $minimum = $this->pricing->getPrices()['minimum_nights'];
+
       try {
         $voucherCode = strtoupper(trim((string) ($values['voucher_code'] ?? '')));
 
@@ -128,10 +142,12 @@ final class BookingPresenter extends BasePresenter
           // The voucher's exact night count and validity are checked under a row lock.
           BookingRepository::validateStay($arrival, $departure, 1);
         }
-        if ($this->bookings->isOccupied($arrival, $departure)) {
+
+        if ($this->blackouts->overlaps($arrival, $departure) || $this->bookings->isOccupied($arrival, $departure)) {
           $form->addError('Zvolený termín je už obsadený alebo čaká na potvrdenie.');
           return;
         }
+
         $guestDetails = [
           'arrival_date' => $arrival,
           'departure_date' => $departure,
@@ -161,9 +177,11 @@ final class BookingPresenter extends BasePresenter
         $form->addError($error->getMessage());
         return;
       }
+
       // Read exactly the saved reservation and its authoritative price snapshot.
       // Never expose the cancellation token or other internal credentials.
       $record = $this->bookings->confirmationForToken($token);
+
       if ($record !== null) {
         $quote = $record['quote'];
         $en = $this->getParameter('locale') === 'en';
@@ -174,8 +192,10 @@ final class BookingPresenter extends BasePresenter
           'frizzante' => 'Frizzante',
           'canvas_bag' => $en ? 'Canvas bag' : 'Plátená taška',
         ];
+
         $services = [];
         $items = $quote['items'] ?? [];
+
         foreach (is_array($items) ? $items : [] as $item) {
           if (!is_array($item)) {
             continue;
@@ -186,6 +206,7 @@ final class BookingPresenter extends BasePresenter
             $services[] = $serviceNames[$code] . ($count > 1 ? ' × ' . $count : '');
           }
         }
+
         $voucher = isset($quote['gift_voucher_id']) && (int) $quote['gift_voucher_id'] > 0;
         $this->submittedSummary = [
           'number' => 'R-' . str_pad((string) $record['id'], 6, '0', STR_PAD_LEFT),

@@ -895,3 +895,8 @@ body { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column;
 .booking-confirmation__next { margin: 1.5rem 0 .7rem; }
 .booking-confirmation__contact { margin-bottom: 0; }
 @media (max-width: 560px) { .booking-confirmation__details dl > div { grid-template-columns: 1fr; gap: .15rem; } }
+
+.booking-calendar-day.is-closed:not(.is-arrival):not(.is-departure) { background: #e3e5e7; color: #60666c; border-color: #c6cbd0; opacity: 1; }
+.booking-calendar-day.is-closed:disabled { cursor: not-allowed; }
+.booking-calendar-day.is-closed:not(:disabled) { cursor: pointer; }
+.booking-calendar-closed-swatch { display: inline-block; width: 1.1rem; height: 1.1rem; background: #e3e5e7; border: 1px solid #c6cbd0; border-radius: .2rem; margin-left: 1rem; flex: 0 0 auto; }

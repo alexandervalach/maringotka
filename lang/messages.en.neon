@@ -114,6 +114,7 @@ voucher.unavailable: "Gift vouchers are currently unavailable."
 voucher.bookInstead: "Treat yourself to a stay by booking your dates."
 voucher.bookStay: "Book a stay"
 
+booking.calendar.closed: "Closed – unavailable"
 booking.requestTitle: "Reservation request"
 booking.leadSubmitted: "Your request details are below."
 booking.leadForm: "Select arrival and departure dates. A request is not a confirmed booking."

@@ -24,6 +24,9 @@
   const until = calendar.dataset.until;
   const intervals = Array.from(calendar.querySelectorAll('[data-start][data-end]'))
     .map((item) => ({ start: item.dataset.start, end: item.dataset.end }));
+  const closures = Array.from(calendar.querySelectorAll('[data-closure][data-start][data-end]'))
+    .map((item) => ({ start: item.dataset.start, end: item.dataset.end }));
+  const isClosed = (iso) => closures.some(({ start, end }) => start <= iso && iso < end);
   const firstMonth = today.slice(0, 7);
   let monthIndex = 0;
   let selectingDeparture = Boolean(arrival.value && !departure.value);
@@ -96,16 +99,12 @@
       arrival.value = '';
       departure.value = '';
       selectingDeparture = false;
-
-      notice(isEnglish
-        ? 'Selection cancelled. Select your arrival date.'
-        : 'Výber bol zrušený. Vyberte nový deň príchodu.');
-
+      notice(isEnglish ? 'Selection cancelled.' : 'Výber bol zrušený.');
       arrival.dispatchEvent(new Event('change', { bubbles: true }));
       updateDates();
       return;
     }
-
+    
     if (!selectingDeparture || !arrival.value || iso <= arrival.value) {
       if (occupied(iso) || !inRange(iso)) {
         notice(isEnglish ? 'This arrival date is unavailable.' : 'Tento deň príchodu je obsadený.');
@@ -167,6 +166,7 @@
       button.setAttribute('aria-label', iso);
       const blocked = occupied(iso);
       if (blocked) button.classList.add('is-occupied');
+      if (isClosed(iso)) button.classList.add('is-closed');
       if (arrival.value === iso) button.classList.add('is-arrival');
       if (departure.value === iso) button.classList.add('is-departure');
       if (arrival.value && departure.value && iso > arrival.value && iso < departure.value) {
@@ -177,6 +177,7 @@
       button.disabled = (!inRange(iso) && !selectableCheckout) || (blocked && !selectableCheckout) ||
         Boolean(voucherNights() && !validStay(iso, addDays(iso, voucherNights())));
       if (blocked) button.title = isEnglish ? 'Occupied night' : 'Obsadená noc';
+      if (isClosed(iso)) button.title = calendar.dataset.closedLabel || 'Unavailable';
       if (!button.disabled) button.addEventListener('click', () => selectDate(iso));
       days.appendChild(button);
     }

@@ -37,3 +37,5 @@ services:
   - App\Presenters\PaymentSettingsPresenter
   - App\Model\MailTemplateRepository
   - App\Forms\MailTemplateFormFactory
+  - App\Model\BookingBlackoutRepository
+  - App\Presenters\BookingBlackoutPresenter

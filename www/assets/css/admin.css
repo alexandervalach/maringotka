@@ -14,11 +14,13 @@
 }
 
 .cms-form input[type="text"],
+.cms-form input[type="date"],
 .cms-form input[type="tel"],
 .cms-form input[type="email"],
 .cms-form input[type="url"],
 .cms-form input[type="number"],
-.cms-form textarea {
+.cms-form textarea,
+.cms-form select {
   display: block;
   width: 100%;
   max-width: 100%;
@@ -32,7 +34,8 @@
 }
 
 .cms-form input:focus-visible,
-.cms-form textarea:focus-visible { 
+.cms-form textarea:focus-visible,
+.cms-form select:focus-visible { 
   outline: 3px solid var(--sand); 
   outline-offset: 2px; 
   border-color: var(--forest); 
@@ -955,6 +958,10 @@
   min-width: 0;
 }
 
+.admin-layout__content main > .info-card + .info-card {
+  margin-top: var(--s5);
+}
+
 .admin-sidebar {
   position: sticky;
   top: 0;
@@ -1234,3 +1241,7 @@
 .voucher-campaign-inclusions { display: grid; justify-items: start; gap: 0.4rem; }
 .voucher-campaign-inclusion { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
 .voucher-campaign-inclusion__icon { display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 0.45rem; background: #f1e8d9; color: #805b3c; font-size: 1rem; line-height: 1; }
+
+.booking-calendar-admin__day--closed { background: #e3e5e7; border-color: #c6cbd0; }
+.booking-calendar-admin__closed-label { display: block; color: #505860; font-size: .74rem; }
+.booking-calendar-admin__swatch--closed { background: #e3e5e7; border: 1px solid #c6cbd0; }

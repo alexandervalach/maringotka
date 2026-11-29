@@ -6,6 +6,7 @@ namespace App\Presenters;
 
 use App\Model\BookingCalendarMonth;
 use App\Model\BookingCalendarRepository;
+use App\Model\BookingBlackoutRepository;
 use DateTimeImmutable;
 use Nette\Application\BadRequestException;
 
@@ -19,6 +20,7 @@ final class BookingCalendarPresenter extends BasePresenter
    */
   public function __construct(
     private readonly BookingCalendarRepository $bookings,
+    private readonly BookingBlackoutRepository $blackouts,
   ) {
     parent::__construct();
   }
@@ -65,6 +67,10 @@ final class BookingCalendarPresenter extends BasePresenter
     $view->set('mode', 'calendar');
     $view->set('month', $month->format('Y-m'));
 
+    $this->template->add('closedIntervals', $this->blackouts->intervals(
+      $month->format('Y-m-d'), $next->format('Y-m-d'),
+    ));
+    
     $this->template->add('monthTitle', $monthNames[(int) $month->format('n')] . ' ' . $month->format('Y'));
     $this->template->add('previousMonth', $month->modify('-1 month')->format('Y-m'));
     $this->template->add('nextMonth', $next->format('Y-m'));
