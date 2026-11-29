@@ -857,11 +857,23 @@ body { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column;
 .booking-quote__total { font-size: 1.15rem; font-weight: 800; color: var(--deep); }
 .booking-quote__notice { font-size: .85rem; margin-bottom: 0; }
 
-/* Voucher entitlements remain visible, but cannot be edited. */
-.booking-quote__options input:disabled { opacity: .65; cursor: not-allowed; }
-.booking-quote__option:has(input:disabled), .booking-quote__quantity:has(input:disabled) {
-  background: var(--surface, #f5f5f2);
+/* Public gallery lightbox; keep the existing grid and image crops unchanged. */
+.gallery-lightbox-link { display:block; height:100%; cursor:zoom-in; }
+.gallery-lightbox-link:focus-visible { outline:3px solid var(--deep); outline-offset:-3px; }
+.gallery-lightbox { position:fixed; inset:0; box-sizing:border-box; width:100vw; max-width:none; height:100vh; max-height:none; margin:0; padding:0; border:0; background:transparent; color:#fff; }
+.gallery-lightbox::backdrop { background:rgba(10,19,15,.94); }
+.gallery-lightbox-inner { position:relative; display:flex; justify-content:center; align-items:center; width:100%; height:100%; padding:3.75rem 4rem; box-sizing:border-box; }
+.gallery-lightbox-inner > img { display:block; max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; }
+.gallery-lightbox button { position:absolute; z-index:1; display:grid; place-items:center; width:2.75rem; height:2.75rem; border:1px solid rgba(255,255,255,.35); border-radius:50%; background:rgba(20,30,25,.7); color:#fff; font-size:1.6rem; line-height:1; cursor:pointer; }
+.gallery-lightbox button:hover, .gallery-lightbox button:focus-visible { background:rgba(85,110,96,.9); }
+.gallery-lightbox button[hidden] { display:none; }
+.gallery-lightbox-close { top:.75rem; right:1rem; }
+.gallery-lightbox-prev { left:.75rem; top:50%; transform:translateY(-50%); }
+.gallery-lightbox-next { right:.75rem; top:50%; transform:translateY(-50%); }
+.gallery-lightbox-counter { position:absolute; bottom:1rem; left:50%; transform:translateX(-50%); font-size:.9rem; }
+@media (max-width:540px) {
+  .gallery-lightbox-inner { padding:3.5rem .75rem 3rem; }
+  .gallery-lightbox-prev { left:.25rem; }
+  .gallery-lightbox-next { right:.25rem; }
+  .gallery-lightbox button { width:2.3rem; height:2.3rem; }
 }
-.booking-voucher-status, .booking-voucher-details { margin: .5rem 0; }
-.booking-voucher-status[data-state="error"] { color: #9c3030; }
-.booking-voucher-details { font-weight: 650; }
