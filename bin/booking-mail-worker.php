@@ -8,6 +8,7 @@ use App\Model\SmtpTransportFactory;
 use App\Helpers\BookingRequestEmailTemplate;
 use App\Components\Mail\BookingConfirmationEmailTemplate;
 use App\Components\Mail\BookingPaymentReceivedEmailTemplate;
+use App\Components\Mail\BookingCancellationEmailTemplate;
 use App\Components\Invoice\InvoicePdf;
 use App\Infrastructure\Database\ConnectionFactory;
 use App\Model\PricingRepository;
@@ -114,6 +115,7 @@ function bookingMailQuoteLines(mixed $storedQuote, mixed $storedTotal): array
  * @param string $contactPhone Optional public contact phone number.
  * @param array{subject: string, body: string, show_logo: bool}|null $receivedTemplate
  * @param array{subject: string, body: string, show_logo: bool}|null $confirmedTemplate
+ * @param array{subject: string, body: string, show_logo: bool}|null $cancelledTemplate
  * @return array{subject: string, body: string, html?: string, show_logo?: bool}
  */
 function bookingMailContent(
@@ -123,6 +125,7 @@ function bookingMailContent(
   ?array $receivedTemplate = null,
   ?array $confirmedTemplate = null,
   ?string $paymentInstructions = null,
+  ?array $cancelledTemplate = null,
 ): array
 {
   $number = 'R-' . str_pad((string) $row['booking_id'], 6, '0', STR_PAD_LEFT);
@@ -154,6 +157,17 @@ function bookingMailContent(
       $contactAddress,
       $paymentInstructions ?? 'Platobné údaje vám zašleme samostatne. Zatiaľ platbu neposielajte.',
       $confirmedTemplate,
+    );
+  }
+
+  if (!$admin && $event === 'cancelled') {
+    $quoteLines = bookingMailQuoteLines($row['price_quote'] ?? null, $row['price_total_cents'] ?? null);
+    // The pending-request warning must not appear in a cancellation message.
+    if ($quoteLines !== [] && str_starts_with($quoteLines[count($quoteLines) - 1], 'Žiadosť ešte neznamená')) {
+      array_pop($quoteLines);
+    }
+    return BookingCancellationEmailTemplate::content(
+      $row, $quoteLines, $contactAddress, $contactPhone, $cancelledTemplate,
     );
   }
 
@@ -265,52 +279,43 @@ function bookingMailDrain(PDO $pdo, SmtpMailer $mailer, string $from, string $ad
     $pdo->beginTransaction();
     try {
       $stmt = $pdo->query(<<<'SQL'
-        SELECT o.id AS outbox_id, o.booking_id, o.event_type, o.recipient_type,
-              b.guest_name, b.guest_email, b.guest_phone, b.guest_note,
-              b.arrival_date, b.departure_date, b.created_at, b.decision_reason,
-              b.price_quote, b.price_total_cents
-        FROM booking_mail_outbox o
-        JOIN booking_requests b ON b.id = o.booking_id
-        WHERE o.sent_at IS NULL AND o.next_attempt_at <= now() AND o.attempts < 10
-        ORDER BY o.next_attempt_at, o.id
-        LIMIT 1 FOR UPDATE OF o SKIP LOCKED
-        SQL);
+SELECT o.id AS outbox_id, o.booking_id, o.event_type, o.recipient_type,
+       b.guest_name, b.guest_email, b.guest_phone, b.guest_note,
+       b.arrival_date, b.departure_date, b.created_at, b.decision_reason,
+       b.price_quote, b.price_total_cents
+FROM booking_mail_outbox o
+JOIN booking_requests b ON b.id = o.booking_id
+WHERE o.sent_at IS NULL AND o.next_attempt_at <= now() AND o.attempts < 10
+ORDER BY o.next_attempt_at, o.id
+LIMIT 1 FOR UPDATE OF o SKIP LOCKED
+SQL);
       $event = $stmt->fetch(PDO::FETCH_ASSOC);
       if ($event === false) {
         $pdo->commit();
         break;
       }
 
-      $quote = json_decode((string) ($event['price_quote'] ?? ''), true);
-      $voucherId = is_array($quote)
-        ? (int) ($quote['gift_voucher_id'] ?? 0)
-        : 0;
-
-      if (
-        $event['event_type'] === 'paid'
-        && $event['recipient_type'] === 'guest'
-        && $voucherId > 0
-        && (int) $event['price_total_cents'] === 0
-      ) {
-        $stmt = $pdo->prepare(
-          'UPDATE booking_mail_outbox '
-          . 'SET sent_at = now(), attempts = attempts + 1 '
-          . 'WHERE id = ? AND sent_at IS NULL'
+      // Fully redeemed voucher stays must not generate a second payment invoice.
+      // Preserve this existing payment-flow rule while editing cancellation mail.
+      $storedQuote = json_decode((string) ($event['price_quote'] ?? ''), true);
+      $paidWithVoucher = is_array($storedQuote)
+        && (int) ($storedQuote['gift_voucher_id'] ?? 0) > 0
+        && (int) ($event['price_total_cents'] ?? -1) === 0;
+      if ($event['event_type'] === 'paid' && $event['recipient_type'] === 'guest' && $paidWithVoucher) {
+        $skipped = $pdo->prepare(
+          'UPDATE booking_mail_outbox SET sent_at = now(), attempts = attempts + 1'
+          . ' WHERE id = ? AND sent_at IS NULL'
         );
-        $stmt->execute([(int) $event['outbox_id']]);
-
-        $audit = $pdo->prepare(
-          'INSERT INTO booking_audit_events '
-          . '(booking_id, event_type, detail, event_key) '
-          . "VALUES (?, 'mail_skipped', ?, ?) "
-          . 'ON CONFLICT (event_key) DO NOTHING'
+        $skipped->execute([(int) $event['outbox_id']]);
+        $auditSkipped = $pdo->prepare(
+          'INSERT INTO booking_audit_events (booking_id, event_type, detail, event_key)'
+          . " VALUES (?, 'mail_skipped', ?, ?) ON CONFLICT (event_key) DO NOTHING"
         );
-        $audit->execute([
+        $auditSkipped->execute([
           (int) $event['booking_id'],
           'Platobný e-mail neodoslaný – pobyt uhradený darčekovým poukazom.',
           'outbox:' . (string) $event['outbox_id'] . ':skipped',
         ]);
-
         $pdo->commit();
         continue;
       }
@@ -324,6 +329,20 @@ function bookingMailDrain(PDO $pdo, SmtpMailer $mailer, string $from, string $ad
         )->fetch(PDO::FETCH_ASSOC);
         if (is_array($templateRow)) {
           $receivedTemplate = [
+            'subject' => (string) $templateRow['subject'],
+            'body' => (string) $templateRow['body'],
+            'show_logo' => (bool) $templateRow['show_logo'],
+          ];
+        }
+      }
+      $cancelledGuest = $event['event_type'] === 'cancelled' && $event['recipient_type'] === 'guest';
+      $cancelledTemplate = null;
+      if ($cancelledGuest) {
+        $templateRow = $pdo->query(
+          "SELECT subject, body, show_logo FROM booking_mail_templates WHERE template_key = 'cancelled'"
+        )->fetch(PDO::FETCH_ASSOC);
+        if (is_array($templateRow)) {
+          $cancelledTemplate = [
             'subject' => (string) $templateRow['subject'],
             'body' => (string) $templateRow['body'],
             'show_logo' => (bool) $templateRow['show_logo'],
@@ -399,6 +418,7 @@ function bookingMailDrain(PDO $pdo, SmtpMailer $mailer, string $from, string $ad
           try {
             $paymentQrPng = bookingMailConfirmedQr($settings, $amountCents, $variableSymbol);
           } catch (Throwable $error) {
+            // A temporary API failure must not block a confirmed booking email.
             error_log('PAY by square unavailable for booking confirmation (' . get_class($error) . ').');
           }
         }
@@ -417,6 +437,7 @@ function bookingMailDrain(PDO $pdo, SmtpMailer $mailer, string $from, string $ad
           $receivedTemplate,
           $confirmedTemplate,
           $paymentInstructions,
+          $cancelledTemplate,
         );
       $recipient = $event['recipient_type'] === 'admin' ? $adminAddress : (string) $event['guest_email'];
       $message = new Message();
@@ -424,7 +445,7 @@ function bookingMailDrain(PDO $pdo, SmtpMailer $mailer, string $from, string $ad
         ->addTo($recipient)
         ->setSubject($content['subject'])
         ->setBody($content['body']);
-      if (($receivedGuest || $confirmedGuest || $paidGuest) && isset($content['html'], $content['show_logo'])) {
+      if (($receivedGuest || $confirmedGuest || $paidGuest || $cancelledGuest) && isset($content['html'], $content['show_logo'])) {
         $logoPath = dirname(__DIR__) . '/www/assets/images/logo.png';
         $message->setHtmlBody(
           PaymentEmailTemplate::htmlDocument($content['html'], $content['show_logo'], is_file($logoPath)),
@@ -481,17 +502,7 @@ function bookingMailDrain(PDO $pdo, SmtpMailer $mailer, string $from, string $ad
         throw $error;
       }
       // Only a generic error is logged. SMTP messages may contain credentials/PII.
-      //error_log('Booking mail delivery failed (' . get_class($error) . ').');
-      
-      error_log(
-        'Booking mail delivery failed'
-        . ' [booking_id=' . (int) $event['booking_id']
-        . ', event=' . (string) $event['event_type']
-        . ', recipient=' . (string) $event['recipient_type']
-        . ']: ' . get_class($error)
-        . ': ' . $error->getMessage()
-      );
-        
+      error_log('Booking mail delivery failed (' . get_class($error) . ').');
       $retry = $pdo->prepare(<<<'SQL'
 UPDATE booking_mail_outbox
 SET attempts = attempts + 1,
