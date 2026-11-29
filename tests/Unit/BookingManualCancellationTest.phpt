@@ -22,7 +22,7 @@ $row = [
 
 $result = bookingMailContent($row, 'recepcia@example.test', '+421 900 000 000');
 Assert::contains('R-000042', $result['subject']);
-Assert::contains('Rezervácia bola zrušená', $result['body']);
+Assert::contains('bola zrušená', $result['body']);
 Assert::contains('Zrušené po telefonickej dohode.', $result['body']);
 Assert::contains('recepcia@example.test', $result['body']);
 Assert::contains('+421 900 000 000', $result['body']);

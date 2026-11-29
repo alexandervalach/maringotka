@@ -15,6 +15,7 @@ use App\Forms\MailTemplateFormFactory;
 use App\Helpers\BookingRequestEmailTemplate;
 use App\Components\Mail\BookingConfirmationEmailTemplate;
 use App\Components\Mail\BookingPaymentReceivedEmailTemplate;
+use App\Components\Mail\BookingCancellationEmailTemplate;
 use App\Forms\PaymentSettingsFormFactory;
 use App\Helpers\PaymentEmailTemplate;
 use InvalidArgumentException;
@@ -126,8 +127,8 @@ final class PaymentSettingsPresenter extends BasePresenter
     $sample = BookingRequestEmailTemplate::content([
       'booking_id' => 42,
       'guest_name' => 'Testovaci host',
-      'arrival_date' => '2099-06-01',
-      'departure_date' => '2099-06-03',
+      'arrival_date' => (new \DateTimeImmutable('today'))->format('Y-m-d'),
+      'departure_date' => (new \DateTimeImmutable('tomorrow'))->format('Y-m-d'),
     ], [
       '- Prva noc: 1 × 100,00 € = 100,00 €',
       '- Doplnok: 1 × 15,00 € = 15,00 €',
@@ -147,8 +148,8 @@ final class PaymentSettingsPresenter extends BasePresenter
     $sample = BookingConfirmationEmailTemplate::content([
       'booking_id' => 42,
       'guest_name' => 'Testovaci host',
-      'arrival_date' => '2099-06-01',
-      'departure_date' => '2099-06-03',
+      'arrival_date' => (new \DateTimeImmutable('today'))->format('Y-m-d'),
+      'departure_date' => (new \DateTimeImmutable('tomorrow'))->format('Y-m-d'),
     ], [
       '- Prvá noc: 1 × 100,00 € = 100,00 €',
       '- Doplnok: 1 × 15,00 € = 15,00 €',
@@ -171,13 +172,65 @@ final class PaymentSettingsPresenter extends BasePresenter
     $sample = BookingPaymentReceivedEmailTemplate::content([
       'booking_id' => 42,
       'guest_name' => 'Testovací hosť',
-      'arrival_date' => '2099-06-01',
-      'departure_date' => '2099-06-03',
+      'arrival_date' => (new \DateTimeImmutable('today'))->format('Y-m-d'),
+      'departure_date' => (new \DateTimeImmutable('tomorrow'))->format('Y-m-d'),
     ], '2099-06-F000042', 12000, $this->mailTemplates->paid());
     $this->template->emailPreviewSubject = $sample['subject'];
     $this->template->emailPreviewHtml = PaymentEmailTemplate::htmlDocument(
       $sample['html'], $sample['show_logo'], true, '/assets/images/logo.png',
     );
+  }
+
+  /**
+   * Previews the cancellation email with fictional guest and booking data.
+   */
+  public function renderCancelled(): void
+  {
+    $sample = BookingCancellationEmailTemplate::content([
+      'booking_id' => 42,
+      'guest_name' => 'Testovací hosť',
+      'arrival_date' => (new \DateTimeImmutable('today'))->format('Y-m-d'),
+      'departure_date' => (new \DateTimeImmutable('tomorrow'))->format('Y-m-d'),
+      'decision_reason' => 'Termín bol zrušený po dohode s hosťom.',
+    ], [
+      '- Prvá noc: 1 × 100,00 € = 100,00 €',
+      '- Doplnok: 1 × 15,00 € = 15,00 €',
+      'Spolu: 115,00 €',
+    ], 'kontakt@example.test', '+421 900 000 000', $this->mailTemplates->cancelled());
+    $this->template->emailPreviewSubject = $sample['subject'];
+    $this->template->emailPreviewHtml = PaymentEmailTemplate::htmlDocument(
+      $sample['html'], $sample['show_logo'], true, '/assets/images/logo.png',
+    );
+  }
+
+  /**
+   * Updates or restores the editable cancellation email template.
+   */
+  protected function createComponentCancelledTemplateForm(): Form
+  {
+    $form = $this->mailForms->createTemplate($this->mailTemplates->cancelled());
+    $form->onSuccess[] = function (Form $form): void {
+      $restore = $form->getComponent('restore');
+      if ($restore instanceof \Nette\Forms\Controls\SubmitButton && $restore->isSubmittedBy()) {
+        $this->mailTemplates->resetCancelled();
+        $this->flashMessage('Predvolená šablóna zrušenia rezervácie bola obnovená.', 'success');
+        $this->redirect('this');
+      }
+      $values = $form->getValues('array');
+      try {
+        $this->mailTemplates->saveCancelled(
+          (string) $values['subject'],
+          (string) $values['body'],
+          (bool) $values['show_logo'],
+        );
+      } catch (InvalidArgumentException $error) {
+        $form->addError($error->getMessage());
+        return;
+      }
+      $this->flashMessage('Šablóna zrušenia rezervácie bola uložená.', 'success');
+      $this->redirect('this');
+    };
+    return $form;
   }
 
   /**

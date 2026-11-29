@@ -71,8 +71,8 @@ final class BookingPaymentReceivedEmailTemplate
     $values = [
       '{{booking_id}}' => str_pad((string) (int) $booking['booking_id'], 6, '0', STR_PAD_LEFT),
       '{{guest_name}}' => (string) $booking['guest_name'],
-      '{{arrival}}' => (string) $booking['arrival_date'],
-      '{{departure}}' => (string) $booking['departure_date'],
+      '{{arrival}}' => (new \DateTimeImmutable((string) $booking['arrival_date']))->format('d.m.Y'),
+      '{{departure}}' => (new \DateTimeImmutable((string) $booking['departure_date']))->format('d.m.Y'),
       '{{amount}}' => number_format($amountCents / 100, 2, ',', ' ') . ' €',
       '{{invoice_number}}' => $invoiceNumber,
     ];

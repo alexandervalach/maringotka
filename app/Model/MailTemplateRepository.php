@@ -7,6 +7,7 @@ namespace App\Model;
 use App\Helpers\BookingRequestEmailTemplate;
 use App\Components\Mail\BookingConfirmationEmailTemplate;
 use App\Components\Mail\BookingPaymentReceivedEmailTemplate;
+use App\Components\Mail\BookingCancellationEmailTemplate;
 use App\Infrastructure\Database\ConnectionFactory;
 use Nette\Database\Explorer;
 
@@ -121,4 +122,36 @@ final class MailTemplateRepository
     $this->database->query('DELETE FROM booking_mail_templates WHERE template_key = ?', 'paid');
   }
 
+  /**
+   * @return array{subject: string, body: string, show_logo: bool}
+   */
+  public function cancelled(): array
+  {
+    $row = $this->database->query(
+      'SELECT subject, body, show_logo FROM booking_mail_templates WHERE template_key = ?',
+      'cancelled',
+    )->fetch();
+    return $row === null ? BookingCancellationEmailTemplate::defaults() : [
+      'subject' => (string) $row['subject'],
+      'body' => (string) $row['body'],
+      'show_logo' => (bool) $row['show_logo'],
+    ];
+  }
+
+  public function saveCancelled(string $subject, string $body, bool $showLogo): void
+  {
+    BookingCancellationEmailTemplate::validate($subject, $body);
+    $this->database->query(
+      'INSERT INTO booking_mail_templates (template_key, subject, body, show_logo, updated_at)'
+      . ' VALUES (?, ?, ?, ?, now()) ON CONFLICT (template_key) DO UPDATE SET'
+      . ' subject = EXCLUDED.subject, body = EXCLUDED.body,'
+      . ' show_logo = EXCLUDED.show_logo, updated_at = now()',
+      'cancelled', $subject, $body, $showLogo,
+    );
+  }
+
+  public function resetCancelled(): void
+  {
+    $this->database->query('DELETE FROM booking_mail_templates WHERE template_key = ?', 'cancelled');
+  }
 }
