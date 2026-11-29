@@ -92,6 +92,20 @@
   });
 
   function selectDate(iso) {
+    if (arrival.value === iso) {
+      arrival.value = '';
+      departure.value = '';
+      selectingDeparture = false;
+
+      notice(isEnglish
+        ? 'Selection cancelled. Select your arrival date.'
+        : 'Výber bol zrušený. Vyberte nový deň príchodu.');
+
+      arrival.dispatchEvent(new Event('change', { bubbles: true }));
+      updateDates();
+      return;
+    }
+
     if (!selectingDeparture || !arrival.value || iso <= arrival.value) {
       if (occupied(iso) || !inRange(iso)) {
         notice(isEnglish ? 'This arrival date is unavailable.' : 'Tento deň príchodu je obsadený.');

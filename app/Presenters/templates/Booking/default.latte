@@ -2,56 +2,50 @@
 <main id="main" class="inner-page container">
   <a class="back-link" href="{$paths['default']}">← {_'messages.navigation.home'}</a>
   <p class="eyebrow inner-eyebrow">Maringotka na Závadke</p>
-  {if $locale === 'en'}
-    <h1>Reservation request</h1>
-    <p class="page-lead">{if $requestSubmitted}Your request details are below.{else}Select arrival and departure dates. A request is not a confirmed booking.{/if}</p>
-    <p n:if="!$requestSubmitted" data-booking-minimum>Minimum stay: {$minimumNights} {if $minimumNights === 1}night{else}nights{/if}.</p>
-  {else}
-    <h1>Žiadosť o rezerváciu</h1>
-    <p class="page-lead">{if $requestSubmitted}Nižšie nájdete prehľad svojej žiadosti.{else}Vyberte termín pobytu. Žiadosť nie je automatickým potvrdením rezervácie.{/if}</p>
-    <p n:if="!$requestSubmitted" data-booking-minimum>Minimálny pobyt: {$minimumNights} {if $minimumNights === 1}noc{else}nocí{/if}.</p>
-  {/if}
+  <h1>{_'messages.booking.requestTitle'}</h1>
+  <p class="page-lead">{if $requestSubmitted}{_'messages.booking.leadSubmitted'}{else}{_'messages.booking.leadForm'}{/if}</p>
+  <p n:if="!$requestSubmitted" data-booking-minimum>{_'messages.booking.minimumNights'} {$minimumNights}.</p>
   {if $requestSubmitted}
     <section class="booking-confirmation" aria-labelledby="booking-confirmation-heading">
       <div class="booking-confirmation__heading">
         <span class="booking-confirmation__icon" aria-hidden="true">✓</span>
         <div>
-          <h2 id="booking-confirmation-heading">{if $locale === 'en'}Your request has been received{else}Žiadosť o rezerváciu sme prijali{/if}</h2>
-          <p>{if $locale === 'en'}Thank you. Your dates are awaiting approval; this is not yet a confirmed reservation.{else}Ďakujeme. Vybraný termín čaká na schválenie. Rezervácia zatiaľ nie je potvrdená.{/if}</p>
+          <h2 id="booking-confirmation-heading">{_'messages.booking.confirmation.title'}</h2>
+          <p>{_'messages.booking.confirmation.intro'} <strong>{_'messages.booking.confirmation.notConfirmed'}</strong></p>
         </div>
       </div>
       {if $submittedSummary !== null}
         <div class="booking-confirmation__details">
-          <h3>{if $locale === 'en'}Request summary{else}Zhrnutie žiadosti{/if}</h3>
+          <h3>{_'messages.booking.confirmation.summary'}</h3>
           <dl>
-            <div><dt>{if $locale === 'en'}Reservation number{else}Číslo rezervácie{/if}</dt><dd><strong>{$submittedSummary['number']}</strong></dd></div>
-            <div><dt>{if $locale === 'en'}Guest{else}Hosť{/if}</dt><dd>{$submittedSummary['guest_name']}</dd></div>
-            <div><dt>{if $locale === 'en'}Arrival{else}Príchod{/if}</dt><dd>{$submittedSummary['arrival']}</dd></div>
-            <div><dt>{if $locale === 'en'}Departure{else}Odchod{/if}</dt><dd>{$submittedSummary['departure']}</dd></div>
-            <div><dt>{if $locale === 'en'}Number of nights{else}Počet nocí{/if}</dt><dd>{$submittedSummary['nights']}</dd></div>
+            <div><dt>{_'messages.booking.summary.number'}</dt><dd><strong>{$submittedSummary['number']}</strong></dd></div>
+            <div><dt>{_'messages.booking.summary.guest'}</dt><dd>{$submittedSummary['guest_name']}</dd></div>
+            <div><dt>{_'messages.booking.summary.arrival'}</dt><dd>{$submittedSummary['arrival']}</dd></div>
+            <div><dt>{_'messages.booking.summary.departure'}</dt><dd>{$submittedSummary['departure']}</dd></div>
+            <div><dt>{_'messages.booking.summary.nights'}</dt><dd>{$submittedSummary['nights']}</dd></div>
 
             <div>
-              <dt>{if $locale === 'en'}Extras{else}Doplnkové služby{/if}</dt>
+              <dt>{_'messages.booking.summary.services'}</dt>
               <dd>
                 {if count($submittedSummary['services']) > 0}
                   {foreach $submittedSummary['services'] as $service}
                     <div>{$service}</div>
                   {/foreach}
                 {else}
-                  {if $locale === 'en'}None{else}Bez doplnkov{/if}
+                  {_'messages.booking.summary.noExtras'}
                 {/if}
               </dd>
             </div>
 
-            <div class="booking-confirmation__amount"><dt>{if $submittedSummary['voucher']}{if $locale === 'en'}Amount due for voucher stay{else}Doplatok pri pobyte na poukaz{/if}{else}{if $locale === 'en'}Estimated total{else}Orientačná cena spolu{/if}{/if}</dt><dd>{$submittedSummary['total']}</dd></div>
-            <div><dt>E-mail</dt><dd>{$submittedSummary['guest_email']}</dd></div>
+            <div class="booking-confirmation__amount"><dt>{if $submittedSummary['voucher']}{_'messages.booking.summary.voucherBalance'}{else}{_'messages.booking.summary.estimatedTotal'}{/if}</dt><dd>{$submittedSummary['total']}</dd></div>
+            <div><dt>{_'messages.booking.summary.email'}</dt><dd>{$submittedSummary['guest_email']}</dd></div>
           </dl>
         </div>
-        <p class="booking-confirmation__next"><strong>{if $locale === 'en'}Check your email.{else}Skontrolujte si e-mail.{/if}</strong> {if $locale === 'en'}We will send the request details to <strong>{$submittedSummary['guest_email']}</strong>. Delivery can take a few minutes; also check your spam folder. You will receive a separate message after the reservation has been reviewed.{else}Podrobnosti žiadosti vám zašleme na <strong>{$submittedSummary['guest_email']}</strong>. Doručenie môže trvať niekoľko minút. Skontrolujte aj priečinok Spam. Po posúdení rezervácie vám príde ďalší e-mail.{/if}</p>
+        <p class="booking-confirmation__next"><strong>{_'messages.booking.confirmation.checkEmail'}</strong> {_'messages.booking.confirmation.emailBefore'} <strong>{$submittedSummary['guest_email']}</strong>. {_'messages.booking.confirmation.emailAfter'}</p>
       {else}
-        <p class="booking-confirmation__next">{if $locale === 'en'}Please check your email for the reservation details, including the spam folder.{else}Skontrolujte si e-mail s podrobnosťami rezervácie, prípadne aj priečinok Spam.{/if}</p>
+        <p class="booking-confirmation__next">{_'messages.booking.confirmation.fallbackEmail'}</p>
       {/if}
-      <p class="booking-confirmation__contact">{if $locale === 'en'}Didn't receive an email or need help?{else}Neprišiel vám e-mail alebo potrebujete niečo upresniť?{/if} <a href="{$paths['contact']}">{if $locale === 'en'}Contact us{else}Kontaktujte nás{/if}</a>.</p>
+      <p class="booking-confirmation__contact">{_'messages.booking.confirmation.contactQuestion'} <a href="{$paths['contact']}">{_'messages.booking.confirmation.contactLink'}</a>.</p>
     </section>
   {else}
   {if $flashes}
@@ -67,12 +61,12 @@
     data-today="{$calendarToday}"
     data-until="{$calendarUntil}"
     data-min-nights="{$minimumNights}"
-    data-voucher-check-url="{if $locale === 'en'}{link checkVoucher, locale => 'en'}{else}{link checkVoucher, locale => 'sk'}{/if}"
+    data-voucher-check-url="{link checkVoucher, locale => $locale}"
     data-locale="{$locale}"
-    aria-label="{if $locale === 'en'}Availability calendar{else}Kalendár dostupnosti{/if}">
-    <h2>{if $locale === 'en'}Available dates{else}Dostupné termíny{/if}</h2>
+    aria-label="{_'messages.booking.calendar.label'}">
+    <h2>{_'messages.booking.calendar.title'}</h2>
     <p class="booking-calendar-intro">
-      {if $locale === 'en'}Choose check-in and check-out on the calendar. Occupied nights are marked; check-out on the next guest's arrival date is allowed.{else}Vyberte príchod a odchod v kalendári. Obsadené noci sú vyznačené; odchod v deň príchodu ďalšieho hosťa je možný.{/if}
+      {_'messages.booking.calendar.instructions'}
     </p>
     <div class="booking-calendar-intervals" hidden>
       {foreach $blockedIntervals as $interval}
@@ -80,14 +74,14 @@
       {/foreach}
     </div>
     <div class="booking-calendar-controls" hidden>
-      <button type="button" class="booking-calendar-prev" aria-label="{if $locale === 'en'}Previous month{else}Predchádzajúci mesiac{/if}">‹</button>
+      <button type="button" class="booking-calendar-prev" aria-label="{_'messages.booking.calendar.previous'}">‹</button>
       <strong class="booking-calendar-month" aria-live="polite"></strong>
-      <button type="button" class="booking-calendar-next" aria-label="{if $locale === 'en'}Next month{else}Nasledujúci mesiac{/if}">›</button>
+      <button type="button" class="booking-calendar-next" aria-label="{_'messages.booking.calendar.next'}">›</button>
     </div>
     <div class="booking-calendar-days" hidden></div>
     <p class="booking-calendar-message" role="status" aria-live="polite"></p>
     <p class="booking-calendar-selection" data-booking-dates hidden aria-live="polite"></p>
-    <p class="booking-calendar-legend"><span class="booking-calendar-occupied-swatch"></span> {if $locale === 'en'}Occupied{else}Obsadené{/if}</p>
+    <p class="booking-calendar-legend"><span class="booking-calendar-occupied-swatch"></span> {_'messages.booking.calendar.occupied'}</p>
   </div>
   <div class="cms-form booking-form">
     {form bookingForm}
@@ -114,24 +108,24 @@
         data-min-nights="{$minimumNights}"
         data-max-nights="{$maxNights}"
         data-locale="{$locale}">
-        <h2>{if $locale === 'en'}Your stay and extras{else}Pobyt a doplnkové služby{/if}</h2>
+        <h2>{_'messages.booking.quote.title'}</h2>
         <p class="booking-voucher-details" data-voucher-details hidden></p>
-        <p class="booking-quote__intro">{if $locale === 'en'}Basic stay. Optional services are added to the accommodation price.{else}Základný pobyt. Doplnkové služby sa pripočítajú k cene ubytovania.{/if}</p>
+        <p class="booking-quote__intro">{_'messages.booking.quote.intro'}</p>
         <div class="booking-quote__options">
-          <div class="booking-quote__option">{input wellness}{label wellness /}<span>{if $locale === 'en'}€{$bookingPrices['wellness'] / 100} / night{else}{$bookingPrices['wellness'] / 100} € / noc{/if}</span></div>
-          <div class="booking-quote__option">{input breakfast}{label breakfast /}<span>{if $locale === 'en'}€{$bookingPrices['breakfast'] / 100} / night{else}{$bookingPrices['breakfast'] / 100} € / noc{/if}</span></div>
-          <div class="booking-quote__option">{input romance}{label romance /}<span>{if $locale === 'en'}€{$bookingPrices['romance'] / 100} / stay{else}{$bookingPrices['romance'] / 100} € / pobyt{/if}</span></div>
-          <div class="booking-quote__quantity">{label frizzante /}{input frizzante}<span>10 € / {if $locale === 'en'}bottle{else}fľaša{/if}</span></div>
-          <div class="booking-quote__quantity">{label canvas_bag /}{input canvas_bag}<span>5 € / {if $locale === 'en'}item{else}kus{/if}</span></div>
+          <div class="booking-quote__option">{input wellness}{label wellness /}<span>{$bookingPrices['wellness'] / 100} {_'messages.booking.rate.perNight'}</span></div>
+          <div class="booking-quote__option">{input breakfast}{label breakfast /}<span>{$bookingPrices['breakfast'] / 100} {_'messages.booking.rate.perNight'}</span></div>
+          <div class="booking-quote__option">{input romance}{label romance /}<span>{$bookingPrices['romance'] / 100} {_'messages.booking.rate.perStay'}</span></div>
+          <div class="booking-quote__quantity">{label frizzante /}{input frizzante}<span>10 {_'messages.booking.rate.perBottle'}</span></div>
+          <div class="booking-quote__quantity">{label canvas_bag /}{input canvas_bag}<span>5 {_'messages.booking.rate.perItem'}</span></div>
         </div>
-        <p class="booking-quote__unavailable">{if $locale === 'en'}Bicycle rental – coming spring 2027.{else}Požičanie bicyklov – pripravujeme na jar 2027.{/if}</p>
+        <p class="booking-quote__unavailable">{_'messages.booking.quote.bikesSoon'}</p>
         <div class="booking-quote__summary" role="status" aria-live="polite">
-          <div><span>{if $locale === 'en'}Nights{else}Počet nocí{/if}</span><strong data-quote-nights>–</strong></div>
-          <div><span>{if $locale === 'en'}Accommodation{else}Ubytovanie{/if}</span><strong data-quote-accommodation>–</strong></div>
-          <div><span>{if $locale === 'en'}Extras{else}Doplnky{/if}</span><strong data-quote-extras>–</strong></div>
-          <div class="booking-quote__total"><span>{if $locale === 'en'}Estimated total{else}Orientačná cena spolu{/if}</span><strong data-quote-total>–</strong></div>
+          <div><span>{_'messages.booking.quote.nights'}</span><strong data-quote-nights>–</strong></div>
+          <div><span>{_'messages.booking.quote.accommodation'}</span><strong data-quote-accommodation>–</strong></div>
+          <div><span>{_'messages.booking.quote.extras'}</span><strong data-quote-extras>–</strong></div>
+          <div class="booking-quote__total"><span>{_'messages.booking.summary.estimatedTotal'}</span><strong data-quote-total>–</strong></div>
         </div>
-        <p class="booking-quote__notice">{if $locale === 'en'}The amount is indicative. The request is not a confirmed reservation.{else}Cena je orientačná. Žiadosť nie je potvrdená rezervácia.{/if}</p>
+        <p class="booking-quote__notice">{_'messages.booking.quote.notice'}</p>
       </section>
       <div class="booking-field">
         {label guest_name /}
