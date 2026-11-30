@@ -116,6 +116,32 @@ a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px soli
 .page-preview a { display: flex; align-items: center; justify-content: space-between; min-height: 8.5rem; padding: var(--s5); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--deep); font-size: 1.06rem; font-weight: 700; letter-spacing: -.025em; text-decoration: none; transition: border-color .2s, box-shadow .2s, transform .2s; }
 .page-preview a:hover { border-color: #ae9b79; box-shadow: var(--shadow); transform: translateY(-3px); }
 
+.page-preview a {
+  gap: var(--s3);
+}
+
+.page-preview__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.65rem;
+  width: 2.65rem;
+  height: 2.65rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--brown);
+  transition: background-color .2s ease, border-color .2s ease;
+}
+
+.page-preview__icon svg {
+  display: block;
+}
+
+.page-preview a:hover .page-preview__icon {
+  background: var(--sand);
+  border-color: #ae9b79;
+}
+
 /* Existing section classes kept for future reusable content blocks */
 .sections { padding-block: var(--s5) var(--s7); }
 .content-section { display: grid; grid-template-columns: 4rem 1fr; gap: var(--s5); padding-block: var(--s6); border-bottom: 1px solid var(--line); }

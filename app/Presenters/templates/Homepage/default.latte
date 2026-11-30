@@ -6,7 +6,6 @@
       <h1 id="hero-title">{if $homeTitle !== null}{$homeTitle}{else}{_'messages.hero.headline'}{/if}</h1>
       <p class="hero-lead">{if $homeSummary !== null}{$homeSummary}{else}{_'messages.hero.intro'}{/if}</p>
       <a href="{$paths['booking']}" class="button">{_'messages.navigation.booking'}</a>
-
     </div>
     <div class="hero-photo" aria-hidden="true">
       <picture><source type="image/webp" srcset="/assets/images/media/hero-480.webp 480w, /assets/images/media/hero-960.webp 960w, /assets/images/media/hero-1600.webp 1600w, /assets/images/media/hero-2048.webp 2048w" sizes="100vw"><img src="/assets/images/media/hero-1600.jpg" width="2048" height="1365" alt="" loading="eager" decoding="async" fetchpriority="high"></picture>
@@ -18,11 +17,26 @@
     <span>{_'messages.hero.wellness'}</span>
   </div></section>
   <section class="container page-preview" aria-label="{_'messages.common.explore'}">
-    <a href="{$paths['gallery']}">{_'messages.navigation.gallery'}</a>
-    <a href="{$paths['surroundings']}">{_'messages.navigation.surroundings'}</a>
-    <a href="{$paths['pricing']}">{_'messages.navigation.pricing'}</a>
-    <a href="{$paths['voucher']}">{_'messages.navigation.voucher'}</a>
-    <a href="{$paths['contact']}">{_'messages.navigation.contact'}</a>
+    <a href="{$paths['gallery']}">
+      <span>{_'messages.navigation.gallery'}</span>
+      <span class="page-preview__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span>
+    </a>
+    <a href="{$paths['surroundings']}">
+      <span>{_'messages.navigation.surroundings'}</span>
+      <span class="page-preview__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19 9 7l4 7 3-4 5 9H3Z"/><path d="m7.5 10 2 2 1.5-2"/></svg></span>
+    </a>
+    <a href="{$paths['pricing']}">
+      <span>{_'messages.navigation.pricing'}</span>
+      <span class="page-preview__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13 13 20 4 11V4h7l9 9Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg></span>
+    </a>
+    <a href="{$paths['voucher']}">
+      <span>{_'messages.navigation.voucher'}</span>
+      <span class="page-preview__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="11" rx="1"/><path d="M2 7h20v3H2zM12 7v14"/><path d="M12 7C8 7 6 6 6 4.5a2 2 0 0 1 4-1c1 1 2 3.5 2 3.5Zm0 0c4 0 6-1 6-2.5a2 2 0 0 0-4-1c-1 1-2 3.5-2 3.5Z"/></svg></span>
+    </a>
+    <a href="{$paths['contact']}">
+      <span>{_'messages.navigation.contact'}</span>
+      <span class="page-preview__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7"/></svg></span>
+    </a>
   </section>
 </main>
 {/block}
