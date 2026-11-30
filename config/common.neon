@@ -6,6 +6,7 @@ services:
   router: App\Router\RouterFactory::createRouter
   - App\Presenters\HomepagePresenter
   - App\Infrastructure\Database\ConnectionFactory
+  - App\Infrastructure\Admin\AdminRememberToken
   - App\Presenters\AdminPresenter
   - App\Model\HomepageRepository
   - App\Forms\HomepageFormFactory

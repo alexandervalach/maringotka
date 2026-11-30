@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presenters;
 
+use App\Infrastructure\Admin\AdminRememberToken;
 use App\Localization\SupportedLocales;
 use App\Router\PublicRoutes;
 use Contributte\Translation\Translator;
@@ -14,7 +15,12 @@ use Nette\Application\UI\Presenter;
  * */
 abstract class BasePresenter extends Presenter
 {
-  protected const ADMIN_SESSION_SECTION = 'maringotka_admin_v2';
+  private AdminRememberToken $adminRememberToken;
+
+  public function injectAdminRememberToken(AdminRememberToken $rememberToken): void
+  {
+    $this->adminRememberToken = $rememberToken;
+  }
 
   /**
    * Prepare common public locale and navigation context for localized pages.
@@ -52,7 +58,9 @@ abstract class BasePresenter extends Presenter
     $this->getHttpResponse()->setHeader('Cache-Control', 'no-store, private');
     $this->getHttpResponse()->setHeader('X-Robots-Tag', 'noindex, nofollow');
 
-    if ($this->getSession()->getSection(self::ADMIN_SESSION_SECTION)->get('authenticated') !== true) {
+    if (!$this->adminRememberToken->authenticated(
+      $this->getHttpRequest(), $this->getHttpResponse(), $this->getSession(),
+    )) {
       $this->redirect('Admin:login');
     }
   }
