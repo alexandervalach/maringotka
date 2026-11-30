@@ -7,6 +7,8 @@ namespace App\Presenters;
 use App\Model\VoucherCampaignRepository;
 use App\Model\GiftVoucherOrderRepository;
 use App\Forms\VoucherOrderFormFactory;
+use App\Infrastructure\Security\TurnstileVerifier;
+use App\Infrastructure\Security\PublicRequestLimiter;
 use App\Infrastructure\Database\ConnectionFactory;
 use DomainException;
 use Nette\Application\UI\Form;
@@ -27,6 +29,8 @@ final class VoucherPresenter extends BasePresenter
     private readonly Translator $translator,
     private readonly VoucherCampaignRepository $campaigns,
     ConnectionFactory $connections,
+    private readonly TurnstileVerifier $turnstile,
+    private readonly PublicRequestLimiter $limiter,
   ) {
     parent::__construct();
     $this->orders = new GiftVoucherOrderRepository($connections);
@@ -80,6 +84,9 @@ final class VoucherPresenter extends BasePresenter
       $this->error('Poukaz nie je dostupný.', 404);
     }
 
+    $siteKey = $this->turnstile->siteKey();
+    $this->template->add('turnstileEnabled', $siteKey !== '');
+    $this->template->add('turnstileSiteKey', $siteKey);
     $this->template->add('selectedCampaign', $campaign);
     $this->template->add('selectedPrice', VoucherCampaignRepository::euros((int) $campaign['price_cents']));
   }
@@ -107,6 +114,20 @@ final class VoucherPresenter extends BasePresenter
     $form = $this->orderForms->createOrder($locale);
 
     $form->onSuccess[] = function (Form $form) use ($locale): void {
+      $submitted = $this->getHttpRequest()->getPost('cf-turnstile-response');
+      $token = is_string($submitted) ? $submitted : '';
+      $ip = $this->getHttpRequest()->getRemoteAddress();
+      
+      if ($this->turnstile->enabled() && !$this->limiter->allow('voucher_order', $ip, 5, 3600)) {
+        $form->addError((string) $this->translator->translate('messages.security.tooManyRequests'));
+        return;
+      }
+
+      if (!$this->turnstile->verify($token, 'voucher_order', $ip)) {
+        $form->addError((string) $this->translator->translate('messages.security.verificationFailed'));
+        return;
+      }
+
       try {
         $reference = $this->orders->request((int) $this->getParameter('id'), [
           ...$form->getValues('array'),

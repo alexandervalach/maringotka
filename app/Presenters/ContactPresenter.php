@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Presenters;
 
 use App\Forms\ContactFormFactory;
+use App\Infrastructure\Security\TurnstileVerifier;
+use App\Infrastructure\Security\PublicRequestLimiter;
 use App\Localization\SupportedLocales;
 use App\Model\ContactRepository;
 use Contributte\Translation\Translator;
@@ -24,6 +26,8 @@ final class ContactPresenter extends BasePresenter
     private readonly Translator $translator,
     private readonly ContactRepository $contacts,
     private readonly ContactFormFactory $forms,
+    private readonly TurnstileVerifier $turnstile,
+    private readonly PublicRequestLimiter $limiter,
   ) {
     parent::__construct();
   }
@@ -44,6 +48,38 @@ final class ContactPresenter extends BasePresenter
     if (!SupportedLocales::isSupported($locale)) {
       $this->error('Unknown language.', 404);
     }
+  }
+
+  /** Never expose protected contacts through initial HTML or GET requests. */
+  public function handleReveal(): void
+  {
+    if ($this->getAction() !== 'default' || !$this->getHttpRequest()->isMethod('POST')) {
+      $this->error('Method not allowed.', 405);
+    }
+
+    $this->getHttpResponse()->setHeader('Cache-Control', 'private, no-store');
+    $this->getHttpResponse()->setHeader('X-Robots-Tag', 'noindex, nofollow');
+    $ip = $this->getHttpRequest()->getRemoteAddress();
+
+    if (!$this->limiter->allow('contact_reveal', $ip, 12, 900)) {
+      $this->getHttpResponse()->setCode(429);
+      $this->sendJson(['error' => 'too_many_requests']);
+    }
+
+    $input = $this->getHttpRequest()->getPost('cf-turnstile-response');
+    $token = is_string($input) ? $input : '';
+
+    if (!$this->turnstile->verify($token, 'contact_reveal', $ip)) {
+      $this->getHttpResponse()->setCode(403);
+      $this->sendJson(['error' => 'verification_failed']);
+    }
+
+    $details = $this->contacts->getDetails();
+
+    $this->sendJson([
+      'phone' => $details['phone'],
+      'email' => $details['email'],
+    ]);
   }
 
   /** 
@@ -77,7 +113,18 @@ final class ContactPresenter extends BasePresenter
   public function renderDefault(): void
   {
     $details = $this->contacts->getDetails();
+    $siteKey = $this->turnstile->siteKey();
+    $protected = $siteKey !== '';
+
+    if ($protected) {
+      // Keep public links, but omit phone/email from initial HTML entirely.
+      $details['phone'] = '';
+      $details['email'] = '';
+    }
+    
     $this->template->add('contact', $details);
+    $this->template->add('contactProtected', $protected);
+    $this->template->add('turnstileSiteKey', $siteKey);
     $this->template->add('telephoneNumber', preg_replace('/[^+0-9]/', '', $details['phone']) ?? '');
   }
 

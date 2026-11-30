@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Presenters;
 
 use App\Forms\BookingFormFactory;
+use App\Infrastructure\Security\TurnstileVerifier;
+use App\Infrastructure\Security\PublicRequestLimiter;
 use App\Localization\SupportedLocales;
 use App\Model\BookingRepository;
 use App\Model\BookingBlackoutRepository;
@@ -39,6 +41,8 @@ final class BookingPresenter extends BasePresenter
     private readonly PricingRepository $pricing,
     private readonly BookingFormFactory $forms,
     private readonly GiftVoucherRepository $vouchers,
+    private readonly TurnstileVerifier $turnstile,
+    private readonly PublicRequestLimiter $limiter,
   ) {
     parent::__construct();
   }
@@ -104,7 +108,7 @@ final class BookingPresenter extends BasePresenter
     $calendarEnd = $today->modify('first day of this month')->modify('+12 months');
     $this->template->add('calendarToday', $today->format('Y-m-d'));
     $this->template->add('calendarUntil', $calendarEnd->format('Y-m-d'));
-    
+
     $this->template->add('blockedIntervals', $this->bookings->blockedIntervals(
       $today->format('Y-m-d'),
       $calendarEnd->format('Y-m-d'),
@@ -115,6 +119,9 @@ final class BookingPresenter extends BasePresenter
       $calendarEnd->format('Y-m-d'),
     ));
 
+    $siteKey = $this->turnstile->siteKey();
+    $this->template->add('turnstileEnabled', $siteKey !== '');
+    $this->template->add('turnstileSiteKey', $siteKey);
     $this->template->add('requestSubmitted', $this->requestSubmitted);
     $this->template->add('submittedSummary', $this->submittedSummary);
   }
@@ -126,8 +133,20 @@ final class BookingPresenter extends BasePresenter
   {
     $locale = $this->getParameter('locale');
     $form = $this->forms->create($locale === 'en' ? 'en' : 'sk');
-
     $form->onSuccess[] = function (Form $form): void {
+      $submitted = $this->getHttpRequest()->getPost('cf-turnstile-response');
+      $token = is_string($submitted) ? $submitted : '';
+      $ip = $this->getHttpRequest()->getRemoteAddress();
+      if ($this->turnstile->enabled() && !$this->limiter->allow('booking_submit', $ip, 5, 3600)) {
+        $form->addError((string) $this->translator->translate('messages.security.tooManyRequests'));
+        return;
+      }
+
+      if (!$this->turnstile->verify($token, 'booking_submit', $ip)) {
+        $form->addError((string) $this->translator->translate('messages.security.verificationFailed'));
+        return;
+      }
+
       $values = $form->getValues('array');
       $arrival = (string) $values['arrival_date'];
       $departure = (string) $values['departure_date'];
@@ -220,6 +239,7 @@ final class BookingPresenter extends BasePresenter
           'voucher' => $voucher,
         ];
       }
+      
       $this->requestSubmitted = true;
     };
     return $form;

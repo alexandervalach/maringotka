@@ -7,13 +7,13 @@ namespace App\Model;
 use App\Infrastructure\Database\ConnectionFactory;
 use InvalidArgumentException;
 
-/** Public, non-secret contact details shared by all site languages. */
+/** Editable contact details shared by all site languages. Never hard-code personal contacts. */
 final class ContactRepository extends Repository
 {
   /** @var array<string, string> */
   public const DEFAULTS = [
-    'phone' => '+421 951 939 258',
-    'email' => 'maringotkanazavadke@gmail.com',
+    'phone' => '',
+    'email' => '',
     'instagram_url' => 'https://www.instagram.com/maringotkanazavadke/',
     'booking_url' => 'https://www.booking.com/Share-KWdYAP',
     'maps_url' => 'https://share.google/N34OKl6JS5X3Kh5OC',
@@ -37,7 +37,7 @@ final class ContactRepository extends Repository
   }
 
   /**
-   * Read edited values in one query; fall back to existing public contact details.
+   * Read edited values in one query; blank contact fields until configured in admin.
    * An explicitly saved empty optional link remains empty.
    *
    * @return array<string, string> Contact field names mapped to their values.

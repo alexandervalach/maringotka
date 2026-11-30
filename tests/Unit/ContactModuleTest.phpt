@@ -30,23 +30,28 @@ Assert::false(isset($form['published']));
 Assert::same('button', (string) $form['save']->getControlPrototype()->class);
 
 $defaults = ContactRepository::DEFAULTS;
-Assert::same('+421 951 939 258', $defaults['phone']);
-Assert::same('maringotkanazavadke@gmail.com', $defaults['email']);
-Assert::same($defaults, ContactRepository::validateAndNormalize($defaults));
+Assert::same('', $defaults['phone']);
+Assert::same('', $defaults['email']);
 Assert::exception(
-  static fn () => ContactRepository::validateAndNormalize([...$defaults, 'instagram_url' => 'javascript:alert(1)']),
+  static fn () => ContactRepository::validateAndNormalize($defaults),
+  InvalidArgumentException::class,
+);
+$filled = [...$defaults, 'phone' => '+421 900 000 000', 'email' => 'contact@example.test'];
+Assert::same($filled, ContactRepository::validateAndNormalize($filled));
+Assert::exception(
+  static fn () => ContactRepository::validateAndNormalize([...$filled, 'instagram_url' => 'javascript:alert(1)']),
   InvalidArgumentException::class,
 );
 Assert::exception(
-  static fn () => ContactRepository::validateAndNormalize([...$defaults, 'booking_url' => 'http://example.com']),
+  static fn () => ContactRepository::validateAndNormalize([...$filled, 'booking_url' => 'http://example.com']),
   InvalidArgumentException::class,
 );
 Assert::exception(
-  static fn () => ContactRepository::validateAndNormalize([...$defaults, 'email' => 'invalid']),
+  static fn () => ContactRepository::validateAndNormalize([...$filled, 'email' => 'invalid']),
   InvalidArgumentException::class,
 );
 Assert::exception(
-  static fn () => ContactRepository::validateAndNormalize([...$defaults, 'phone' => 'bad']),
+  static fn () => ContactRepository::validateAndNormalize([...$filled, 'phone' => 'bad']),
   InvalidArgumentException::class,
 );
 

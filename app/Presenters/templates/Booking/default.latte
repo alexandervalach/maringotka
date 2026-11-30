@@ -1,5 +1,6 @@
 {block content}
 <main id="main" class="inner-page container">
+  <a class="back-link" href="{$paths['default']}">← {_'messages.navigation.home'}</a>
   <p class="eyebrow inner-eyebrow">Maringotka na Závadke</p>
   <h1>{_'messages.booking.requestTitle'}</h1>
   <p class="page-lead">{if $requestSubmitted}{_'messages.booking.leadSubmitted'}{else}{_'messages.booking.leadForm'}{/if}</p>
@@ -86,7 +87,7 @@
     <p class="booking-calendar-selection" data-booking-dates hidden aria-live="polite"></p>
     <p class="booking-calendar-legend"><span class="booking-calendar-occupied-swatch"></span> {_'messages.booking.calendar.occupied'} <span class="booking-calendar-closed-swatch"></span> {_'messages.booking.calendar.closed'}</p>
   </div>
-  <div class="cms-form booking-form">
+  <div class="cms-form booking-form" {if $turnstileEnabled}data-turnstile-form data-error-message="{_'messages.security.verificationFailed'}"{/if}>
     {form bookingForm}
       <div n:if="$form->hasErrors()" class="booking-feedback" role="alert">
         <div n:foreach="$form->getErrors() as $error" class="booking-feedback-message booking-feedback-error">
@@ -146,6 +147,10 @@
         {label guest_note /}
         {input guest_note}
       </div>
+      {if $turnstileEnabled}
+        <div data-turnstile-widget data-sitekey="{$turnstileSiteKey}" data-action="booking_submit"></div>
+        <p data-turnstile-error role="alert" aria-live="polite"></p>
+      {/if}
       <div class="booking-submit">
         {input send}
       </div>
@@ -153,6 +158,10 @@
   </div>
   {/if}
 </main>
+  {if $turnstileEnabled && !$requestSubmitted}
+  <script src="/assets/js/turnstile-protection.js?v=20261130-1" defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script>
+  {/if}
   <script src="/assets/js/booking-calendar.js?v=20261129-blackouts" defer></script>
   <script src="/assets/js/booking-quote.js?v=20261124-2" defer></script>
   <script src="/assets/js/booking-voucher.js?v=20261124-2" defer></script>
