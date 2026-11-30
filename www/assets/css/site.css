@@ -154,6 +154,26 @@ a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px soli
 .site-footer p { margin: 0; font-size: var(--text-sm); line-height: 1.65; }
 .site-footer a { font-size: 1.4rem; text-decoration: none; }
 
+.site-footer a[href="#top"] {
+  display: grid;
+  place-items: center;
+  flex: 0 0 3rem;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--sand);
+  border-radius: 50%;
+  color: var(--sand);
+  font-size: 1.35rem;
+  line-height: 1;
+  transition: background-color .2s ease, color .2s ease;
+}
+
+.site-footer a[href="#top"]:hover {
+  background: var(--sand);
+  color: var(--deep);
+}
+
+
 @media (max-width: 1180px) {
   .desktop-nav { display: none; }
   .mobile-nav { display: block; position: relative; }
