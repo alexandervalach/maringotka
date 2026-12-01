@@ -1,17 +1,31 @@
 {layout '../@admin.latte'}
 {block pageTitle}E-mailové šablóny darčekových poukazov{/block}
 {block content}
-<main class="container inner-page cms-editor booking-payment-settings">
+<main class="container inner-page cms-editor booking-payment-settings voucher-mail-template-page">
   <nav><a class="back-link" href="/admin/voucher-campaigns">← Darčekové poukazy</a></nav>
   <section class="info-card">
     <h1>E-mailové šablóny darčekových poukazov</h1>
-    <p>Správy sú oddelené od e-mailov bežných rezervácií.</p>
+
+    <div class="mail-template-locale" aria-labelledby="voucher-mail-language-label">
+      <nav class="mail-template-locale__switch" aria-label="Jazyk e-mailovej šablóny">
+        <a class="mail-template-locale__option {$selectedLocale === 'sk' ? 'is-active' : ''}" href="/admin/voucher-mail-templates/{$selectedEvent}/sk" lang="sk" aria-current="{$selectedLocale === 'sk' ? 'page' : 'false'}">Slovenčina</a>
+        <a class="mail-template-locale__option {$selectedLocale === 'en' ? 'is-active' : ''}" href="/admin/voucher-mail-templates/{$selectedEvent}/en" lang="en" aria-current="{$selectedLocale === 'en' ? 'page' : 'false'}">English</a>
+      </nav>
+    </div>
+
     <nav class="mail-template-picker" aria-label="Šablóny poukazov">
-      <a class="mail-template-picker__item" href="/admin/voucher-mail-templates/ordered/sk" {if $selectedEvent === 'ordered' && $selectedLocale === 'sk'}aria-current="page"{/if}>Platobné údaje – SK</a>
-      <a class="mail-template-picker__item" href="/admin/voucher-mail-templates/ordered/en" {if $selectedEvent === 'ordered' && $selectedLocale === 'en'}aria-current="page"{/if}>Platobné údaje – EN</a>
-      <a class="mail-template-picker__item" href="/admin/voucher-mail-templates/paid/sk" {if $selectedEvent === 'paid' && $selectedLocale === 'sk'}aria-current="page"{/if}>Uhradený poukaz – SK</a>
-      <a class="mail-template-picker__item" href="/admin/voucher-mail-templates/paid/en" {if $selectedEvent === 'paid' && $selectedLocale === 'en'}aria-current="page"{/if}>Uhradený poukaz – EN</a>
-      <a class="mail-template-picker__item" href="/admin/mail-templates/confirmed">Pokyny po potvrdení pobytu (existujúca šablóna)</a>
+      <a class="mail-template-picker__item" href="/admin/voucher-mail-templates/ordered/{$selectedLocale}" {if $selectedEvent === 'ordered'}aria-current="page"{/if}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h5"/></svg>
+        <span><strong>Platobné údaje</strong><small>Pokyny na úhradu poukazu</small></span>
+      </a>
+      <a class="mail-template-picker__item" href="/admin/voucher-mail-templates/paid/{$selectedLocale}" {if $selectedEvent === 'paid'}aria-current="page"{/if}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9H8a3 3 0 0 1-3-3c0-2 2-2 3-2 3 0 4 5 4 5zm0 0h4a3 3 0 0 0 3-3c0-2-2-2-3-2-3 0-4 5-4 5z"/></svg>
+        <span><strong>Uhradený poukaz</strong><small>Odoslanie zaplateného poukazu</small></span>
+      </a>
+      <a class="mail-template-picker__item" href="/admin/mail-templates/confirmed?mailLocale={$selectedLocale}">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4m8-4v4M3 10h18m5 6 2 2 4-4"/></svg>
+        <span><strong>Pokyny pre potvrdenie pobytu</strong><small>Súvisiaca rezervačná šablóna</small></span>
+      </a>
     </nav>
   </section>
   <section class="info-card">
