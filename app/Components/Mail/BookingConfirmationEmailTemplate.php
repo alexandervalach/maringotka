@@ -73,23 +73,30 @@ final class BookingConfirmationEmailTemplate
    * @param array{iban: string|null, account_holder: string|null, bic: string|null}|null $settings
    * @return string
    */
-  public static function paymentInstructions(?array $settings, ?int $amountCents, ?string $variableSymbol): string
+  public static function paymentInstructions(?array $settings, ?int $amountCents, ?string $variableSymbol, string $locale = 'sk'): string
   {
     if ($settings === null || trim((string) ($settings['iban'] ?? '')) === ''
       || trim((string) ($settings['account_holder'] ?? '')) === ''
       || $amountCents === null || $amountCents <= 0 || $variableSymbol === null) {
-      return 'Platobné údaje vám zašleme samostatne. Zatiaľ platbu neposielajte.';
+      return $locale === 'en'
+        ? 'We will send you payment details separately. Please do not send payment yet.'
+        : 'Platobné údaje vám zašleme samostatne. Zatiaľ platbu neposielajte.';
     }
+
     $lines = [
-      'Rezervácia je potvrdená. Platbu môžete vykonať bankovým prevodom:',
-      'Príjemca: ' . trim($settings['account_holder']),
+      $locale === 'en'
+        ? 'Your reservation is confirmed. Please pay by bank transfer:'
+        : 'Rezervácia je potvrdená. Platbu môžete vykonať bankovým prevodom:',
+      ($locale === 'en' ? 'Beneficiary: ' : 'Príjemca: ') . trim($settings['account_holder']),
       'IBAN: ' . trim($settings['iban']),
     ];
+
     if (trim((string) ($settings['bic'] ?? '')) !== '') {
       $lines[] = 'BIC: ' . trim((string) $settings['bic']);
     }
-    $lines[] = 'Suma: ' . intdiv($amountCents, 100) . '.' . str_pad((string) ($amountCents % 100), 2, '0', STR_PAD_LEFT) . ' EUR';
-    $lines[] = 'Variabilný symbol: ' . $variableSymbol;
+    
+    $lines[] = ($locale === 'en' ? 'Amount: ' : 'Suma: ') . intdiv($amountCents, 100) . '.' . str_pad((string) ($amountCents % 100), 2, '0', STR_PAD_LEFT) . ' EUR';
+    $lines[] = ($locale === 'en' ? 'Payment reference: ' : 'Variabilný symbol: ') . $variableSymbol;
     return implode("\n", $lines);
   }
 

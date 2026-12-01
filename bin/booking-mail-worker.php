@@ -9,6 +9,7 @@ use App\Helpers\BookingRequestEmailTemplate;
 use App\Components\Mail\BookingConfirmationEmailTemplate;
 use App\Components\Mail\BookingPaymentReceivedEmailTemplate;
 use App\Components\Mail\BookingCancellationEmailTemplate;
+use App\Components\Mail\BookingMailEnglishDefaults;
 use App\Components\Invoice\InvoicePdf;
 use App\Infrastructure\Database\ConnectionFactory;
 use App\Model\PricingRepository;
@@ -28,10 +29,39 @@ require __DIR__ . '/../vendor/autoload.php';
 function bookingMailEnv(string $name): string
 {
   $value = getenv($name);
+  
   if (!is_string($value) || $value === '') {
     throw new RuntimeException(sprintf('Missing environment variable: %s', $name));
   }
+
   return $value;
+}
+
+/**
+ * Loads saved booking e-mail template, preserving existing Slovak override keys.
+ * English defaults are used only when there is no English override.
+ *
+ * @return array{subject: string, body: string, show_logo: bool}|null
+ */
+function bookingMailTemplate(PDO $pdo, string $event, string $locale): ?array
+{
+  if (!in_array($event, ['received', 'confirmed', 'paid', 'cancelled'], true)) {
+    throw new InvalidArgumentException('Unsupported e-mail template.');
+  }
+
+  $english = $locale === 'en';
+  $stmt = $pdo->prepare('SELECT subject, body, show_logo FROM booking_mail_templates WHERE template_key = ?');
+  $stmt->execute([$event . ($english ? '_en' : '')]);
+  $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+  if (is_array($row)) {
+    return [
+      'subject' => (string) $row['subject'],
+      'body' => (string) $row['body'],
+      'show_logo' => (bool) $row['show_logo'],
+    ];
+  }
+  return $english ? BookingMailEnglishDefaults::forEvent($event) : null;
 }
 
 /**
@@ -40,9 +70,9 @@ function bookingMailEnv(string $name): string
  * @param int $cents Exact price in eurocents.
  * @return string Human-readable euro amount.
  */
-function bookingMailEuros(int $cents): string
+function bookingMailEuros(int $cents, string $locale = 'sk'): string
 {
-  return number_format($cents / 100, 2, ',', ' ') . ' €';
+  return number_format($cents / 100, 2, $locale === 'en' ? '.' : ',', $locale === 'en' ? ',' : ' ') . ' €';
 }
 
 /**
@@ -53,15 +83,18 @@ function bookingMailEuros(int $cents): string
  * @param mixed $storedTotal Total amount in cents returned by PDO.
  * @return list<string> Quote lines; empty for legacy bookings without a snapshot.
  */
-function bookingMailQuoteLines(mixed $storedQuote, mixed $storedTotal): array
+function bookingMailQuoteLines(mixed $storedQuote, mixed $storedTotal, string $locale = 'sk'): array
 {
   if ($storedQuote === null && $storedTotal === null) {
     return [];
   }
+
   if (!is_string($storedQuote) || (!is_int($storedTotal) && !is_string($storedTotal))) {
     throw new RuntimeException('Invalid booking price snapshot.');
   }
+
   $quote = json_decode($storedQuote, true, 512, JSON_THROW_ON_ERROR);
+  
   if (!is_array($quote) || !isset($quote['items']) || !is_array($quote['items'])
     || !isset($quote['total_cents']) || !is_int($quote['total_cents'])
     || !is_numeric($storedTotal) || (string) (int) $storedTotal !== (string) $storedTotal
@@ -69,7 +102,15 @@ function bookingMailQuoteLines(mixed $storedQuote, mixed $storedTotal): array
     throw new RuntimeException('Inconsistent booking price snapshot.');
   }
 
-  $labels = [
+  $labels = $locale === 'en' ? [
+    'first_night' => 'First night',
+    'additional_night' => 'Additional nights',
+    'wellness' => 'Private wellness (sauna and hot tub)',
+    'breakfast' => 'Breakfast basket for two',
+    'romance' => 'Romantic surprise',
+    'frizzante' => 'Tokaj Frizzante',
+    'canvas_bag' => 'Canvas bag',
+  ] : [
     'first_night' => 'Prvá noc',
     'additional_night' => 'Ďalšie noci',
     'wellness' => 'Wellness (sauna a kúpacia kaďa)',
@@ -78,8 +119,12 @@ function bookingMailQuoteLines(mixed $storedQuote, mixed $storedTotal): array
     'frizzante' => 'Tokajské Frizzante',
     'canvas_bag' => 'Plátená taška',
   ];
-  $lines = ['Cenový rozpis (orientačná cena pri odoslaní žiadosti):'];
+
+  $lines = [$locale === 'en'
+    ? 'Price breakdown (estimate at the time of request):'
+    : 'Cenový rozpis (orientačná cena pri odoslaní žiadosti):'];
   $sum = 0;
+
   foreach ($quote['items'] as $item) {
     if (!is_array($item)
       || !isset($item['code'], $item['quantity'], $item['unit_price_cents'], $item['total_cents'])
@@ -95,15 +140,19 @@ function bookingMailQuoteLines(mixed $storedQuote, mixed $storedTotal): array
       '- %s: %d × %s = %s',
       $labels[$item['code']],
       $item['quantity'],
-      bookingMailEuros($item['unit_price_cents']),
-      bookingMailEuros($item['total_cents']),
+      bookingMailEuros($item['unit_price_cents'], $locale),
+      bookingMailEuros($item['total_cents'], $locale),
     );
   }
+
   if ($sum !== $quote['total_cents']) {
     throw new RuntimeException('Booking quote total does not match its items.');
   }
-  $lines[] = 'Spolu: ' . bookingMailEuros((int) $storedTotal);
-  $lines[] = 'Žiadosť ešte neznamená potvrdenie rezervácie ani vykonanie platby.';
+
+  $lines[] = ($locale === 'en' ? 'Total: ' : 'Spolu: ') . bookingMailEuros((int) $storedTotal, $locale);
+  $lines[] = $locale === 'en'
+    ? 'A request does not yet confirm your reservation or payment.'
+    : 'Žiadosť ešte neznamená potvrdenie rezervácie ani vykonanie platby.';
   return $lines;
 }
 
@@ -134,11 +183,12 @@ function bookingMailContent(
   $departure = (string) $row['departure_date'];
   $event = (string) $row['event_type'];
   $admin = $row['recipient_type'] === 'admin';
+  $locale = !$admin && ($row['locale'] ?? 'sk') === 'en' ? 'en' : 'sk';
 
   if (!$admin && $event === 'received') {
     $rendered = BookingRequestEmailTemplate::content(
       $row,
-      bookingMailQuoteLines($row['price_quote'] ?? null, $row['price_total_cents'] ?? null),
+      bookingMailQuoteLines($row['price_quote'] ?? null, $row['price_total_cents'] ?? null, $locale),
       $contactAddress,
       $receivedTemplate,
     );
@@ -146,29 +196,58 @@ function bookingMailContent(
   }
 
   if (!$admin && $event === 'confirmed') {
-    $quoteLines = bookingMailQuoteLines($row['price_quote'] ?? null, $row['price_total_cents'] ?? null);
+    $quoteLines = bookingMailQuoteLines($row['price_quote'] ?? null, $row['price_total_cents'] ?? null, $locale);
+    
     // The common quote builder adds a warning intended only for pending requests.
-    if ($quoteLines !== [] && str_starts_with($quoteLines[count($quoteLines) - 1], 'Žiadosť ešte neznamená')) {
+    if ($quoteLines !== [] && (str_starts_with($quoteLines[count($quoteLines) - 1], 'Žiadosť ešte neznamená')
+      || str_starts_with($quoteLines[count($quoteLines) - 1], 'A request does not yet'))) {
       array_pop($quoteLines);
     }
+    
     return BookingConfirmationEmailTemplate::content(
       $row,
       $quoteLines,
       $contactAddress,
-      $paymentInstructions ?? 'Platobné údaje vám zašleme samostatne. Zatiaľ platbu neposielajte.',
+      $paymentInstructions ?? ($locale === 'en'
+        ? 'We will send you payment details separately. Please do not send payment yet.'
+        : 'Platobné údaje vám zašleme samostatne. Zatiaľ platbu neposielajte.'),
       $confirmedTemplate,
     );
   }
 
   if (!$admin && $event === 'cancelled') {
-    $quoteLines = bookingMailQuoteLines($row['price_quote'] ?? null, $row['price_total_cents'] ?? null);
+    $quoteLines = bookingMailQuoteLines($row['price_quote'] ?? null, $row['price_total_cents'] ?? null, $locale);
+    
     // The pending-request warning must not appear in a cancellation message.
-    if ($quoteLines !== [] && str_starts_with($quoteLines[count($quoteLines) - 1], 'Žiadosť ešte neznamená')) {
+    if ($quoteLines !== [] && (str_starts_with($quoteLines[count($quoteLines) - 1], 'Žiadosť ešte neznamená')
+      || str_starts_with($quoteLines[count($quoteLines) - 1], 'A request does not yet'))) {
       array_pop($quoteLines);
     }
+
     return BookingCancellationEmailTemplate::content(
-      $row, $quoteLines, $contactAddress, $contactPhone, $cancelledTemplate,
+      $row, $quoteLines, $contactAddress, $contactPhone, $cancelledTemplate, $locale,
     );
+  }
+
+  if (!$admin && $locale === 'en' && $event === 'rejected') {
+    $reason = trim((string) ($row['decision_reason'] ?? ''));
+    
+    $lines = [
+      'Your reservation request ' . $number . ' has been declined.',
+      'Arrival: ' . (new DateTimeImmutable($arrival))->format('d.m.Y'),
+      'Departure: ' . (new DateTimeImmutable($departure))->format('d.m.Y'),
+    ];
+    
+    if ($reason !== '') {
+      $lines[] = 'Reason: ' . $reason;
+    }
+    
+    $lines[] = 'For further information, contact us at ' . $contactAddress . '.';
+    
+    return [
+      'subject' => $number . ' – Reservation request declined',
+      'body' => implode("\n", $lines) . "\n",
+    ];
   }
 
   $headings = [
@@ -177,11 +256,13 @@ function bookingMailContent(
     'rejected' => 'Rezervácia bola zamietnutá',
     'cancelled' => 'Rezervácia bola zrušená',
   ];
+
   if (!isset($headings[$event])) {
     throw new RuntimeException('Unknown booking event.');
   }
 
   $subject = sprintf('%s – %s', $number, $headings[$event]);
+
   $lines = [
     $headings[$event] . '.',
     'Číslo rezervácie: ' . $number,
@@ -189,31 +270,40 @@ function bookingMailContent(
     'Príchod: ' . $arrival,
     'Odchod: ' . $departure,
   ];
+
   if ($event === 'received') {
     $lines[] = 'Žiadosť čaká na schválenie; pobyt zatiaľ nie je potvrdený.';
   }
+
   if (in_array($event, ['rejected', 'cancelled'], true) && trim((string) ($row['decision_reason'] ?? '')) !== '') {
     $lines[] = 'Dôvod ' . ($event === 'cancelled' ? 'zrušenia' : 'zamietnutia') . ': ' . trim((string) $row['decision_reason']);
   }
+
   if (!$admin) {
     if ($event === 'received' || $event === 'confirmed') {
       $lines[] = 'Ak potrebujete rezerváciu zrušiť, kontaktujte prevádzkovateľa. Zrušenie vybaví manuálne.';
     }
+
     if ($contactAddress !== '') {
       $lines[] = 'Kontakt prevádzkovateľa: ' . $contactAddress;
     }
+
     if ($contactPhone !== '') {
       $lines[] = 'Telefón prevádzkovateľa: ' . $contactPhone;
     }
   }
-  foreach (bookingMailQuoteLines($row['price_quote'] ?? null, $row['price_total_cents'] ?? null) as $quoteLine) {
+  
+  foreach (bookingMailQuoteLines($row['price_quote'] ?? null, $row['price_total_cents'] ?? null, $locale) as $quoteLine) {
     $lines[] = $quoteLine;
   }
+
   if ($admin) {
     $lines[] = 'Kontakt: ' . (string) $row['guest_email'];
+
     if ($row['guest_phone'] !== null && (string) $row['guest_phone'] !== '') {
       $lines[] = 'Telefón: ' . (string) $row['guest_phone'];
     }
+
     if (trim((string) $row['guest_note']) !== '') {
       $lines[] = 'Poznámka: ' . (string) $row['guest_note'];
     }
@@ -241,6 +331,7 @@ function bookingMailConfirmedQr(
 
   $iban = trim((string) ($settings['iban'] ?? ''));
   $holder = trim((string) ($settings['account_holder'] ?? ''));
+
   if ($iban === '' || $holder === '' || mb_strlen($holder) > 70) {
     return null;
   }
@@ -249,11 +340,13 @@ function bookingMailConfirmedQr(
   $qr = new BookingPaymentQr(dirname(__DIR__) . '/var/temp/payment-qr');
   $document = BookingPaymentQr::document($iban, $holder, $amountCents, $variableSymbol);
   $cached = $qr->cached($document);
+
   if ($cached !== null) {
     return $cached;
   }
 
   $apiKey = getenv('BYSQUARE_API_KEY');
+
   if (!is_string($apiKey) || trim($apiKey) === '') {
     return null;
   }
@@ -275,14 +368,16 @@ function bookingMailDrain(PDO $pdo, SmtpMailer $mailer, string $from, string $ad
 {
   $sent = 0;
   $failed = 0;
+
   for ($i = 0; $i < $limit; $i++) {
     $pdo->beginTransaction();
+
     try {
       $stmt = $pdo->query(<<<'SQL'
 SELECT o.id AS outbox_id, o.booking_id, o.event_type, o.recipient_type,
        b.guest_name, b.guest_email, b.guest_phone, b.guest_note,
        b.arrival_date, b.departure_date, b.created_at, b.decision_reason,
-       b.price_quote, b.price_total_cents
+       b.price_quote, b.price_total_cents, b.locale
 FROM booking_mail_outbox o
 JOIN booking_requests b ON b.id = o.booking_id
 WHERE o.sent_at IS NULL AND o.next_attempt_at <= now() AND o.attempts < 10
@@ -290,6 +385,7 @@ ORDER BY o.next_attempt_at, o.id
 LIMIT 1 FOR UPDATE OF o SKIP LOCKED
 SQL);
       $event = $stmt->fetch(PDO::FETCH_ASSOC);
+
       if ($event === false) {
         $pdo->commit();
         break;
@@ -298,6 +394,7 @@ SQL);
       // Fully redeemed voucher stays must not generate a second payment invoice.
       // Preserve this existing payment-flow rule while editing cancellation mail.
       $storedQuote = json_decode((string) ($event['price_quote'] ?? ''), true);
+      
       $paidWithVoucher = is_array($storedQuote)
         && (int) ($storedQuote['gift_voucher_id'] ?? 0) > 0
         && (int) ($event['price_total_cents'] ?? -1) === 0;
@@ -306,85 +403,48 @@ SQL);
           'UPDATE booking_mail_outbox SET sent_at = now(), attempts = attempts + 1'
           . ' WHERE id = ? AND sent_at IS NULL'
         );
+
         $skipped->execute([(int) $event['outbox_id']]);
         $auditSkipped = $pdo->prepare(
           'INSERT INTO booking_audit_events (booking_id, event_type, detail, event_key)'
           . " VALUES (?, 'mail_skipped', ?, ?) ON CONFLICT (event_key) DO NOTHING"
         );
+
         $auditSkipped->execute([
           (int) $event['booking_id'],
           'Platobný e-mail neodoslaný – pobyt uhradený darčekovým poukazom.',
           'outbox:' . (string) $event['outbox_id'] . ':skipped',
         ]);
+
         $pdo->commit();
         continue;
       }
 
       $contactPhone = getenv('BOOKING_CONTACT_PHONE');
+      $guestLocale = $event['recipient_type'] === 'guest' && ($event['locale'] ?? 'sk') === 'en' ? 'en' : 'sk';
       $receivedGuest = $event['event_type'] === 'received' && $event['recipient_type'] === 'guest';
-      $receivedTemplate = null;
-      if ($receivedGuest) {
-        $templateRow = $pdo->query(
-          "SELECT subject, body, show_logo FROM booking_mail_templates WHERE template_key = 'received'"
-        )->fetch(PDO::FETCH_ASSOC);
-        if (is_array($templateRow)) {
-          $receivedTemplate = [
-            'subject' => (string) $templateRow['subject'],
-            'body' => (string) $templateRow['body'],
-            'show_logo' => (bool) $templateRow['show_logo'],
-          ];
-        }
-      }
+      $receivedTemplate = $receivedGuest ? bookingMailTemplate($pdo, 'received', $guestLocale) : null;
       $cancelledGuest = $event['event_type'] === 'cancelled' && $event['recipient_type'] === 'guest';
-      $cancelledTemplate = null;
-      if ($cancelledGuest) {
-        $templateRow = $pdo->query(
-          "SELECT subject, body, show_logo FROM booking_mail_templates WHERE template_key = 'cancelled'"
-        )->fetch(PDO::FETCH_ASSOC);
-        if (is_array($templateRow)) {
-          $cancelledTemplate = [
-            'subject' => (string) $templateRow['subject'],
-            'body' => (string) $templateRow['body'],
-            'show_logo' => (bool) $templateRow['show_logo'],
-          ];
-        }
-      }
+      $cancelledTemplate = $cancelledGuest ? bookingMailTemplate($pdo, 'cancelled', $guestLocale) : null;
       $paidGuest = $event['event_type'] === 'paid' && $event['recipient_type'] === 'guest';
       $paidInvoice = null;
       $paidTemplate = null;
+
       if ($paidGuest) {
-        // The first actual payment confirmation creates the immutable invoice.
-        // If supplier settings or PDF rendering are unavailable, retry the
-        // outbox event rather than send an email without its PDF attachment.
+        // Maintain immutable invoice issuance and retry-on-error behavior.
         $connections = new ConnectionFactory();
         $invoices = new BookingInvoiceRepository($connections, new PricingRepository($connections));
         $paidInvoice = $invoices->issue((int) $event['booking_id'], []);
-        $templateRow = $pdo->query(
-          "SELECT subject, body, show_logo FROM booking_mail_templates WHERE template_key = 'paid'"
-        )->fetch(PDO::FETCH_ASSOC);
-        if (is_array($templateRow)) {
-          $paidTemplate = [
-            'subject' => (string) $templateRow['subject'],
-            'body' => (string) $templateRow['body'],
-            'show_logo' => (bool) $templateRow['show_logo'],
-          ];
-        }
+        $paidTemplate = bookingMailTemplate($pdo, 'paid', $guestLocale);
       }
+
       $confirmedGuest = $event['event_type'] === 'confirmed' && $event['recipient_type'] === 'guest';
       $confirmedTemplate = null;
       $paymentInstructions = null;
       $paymentQrPng = null;
+
       if ($confirmedGuest) {
-        $templateRow = $pdo->query(
-          "SELECT subject, body, show_logo FROM booking_mail_templates WHERE template_key = 'confirmed'"
-        )->fetch(PDO::FETCH_ASSOC);
-        if (is_array($templateRow)) {
-          $confirmedTemplate = [
-            'subject' => (string) $templateRow['subject'],
-            'body' => (string) $templateRow['body'],
-            'show_logo' => (bool) $templateRow['show_logo'],
-          ];
-        }
+        $confirmedTemplate = bookingMailTemplate($pdo, 'confirmed', $guestLocale);
         $account = $pdo->query(
           'SELECT iban, account_holder, bic FROM booking_payment_settings WHERE id = 1'
         )->fetch(PDO::FETCH_ASSOC);
@@ -393,9 +453,11 @@ SQL);
           'account_holder' => $account['account_holder'] === null ? null : (string) $account['account_holder'],
           'bic' => $account['bic'] === null ? null : (string) $account['bic'],
         ] : null;
+
         $createdAt = new DateTimeImmutable((string) $event['created_at']);
         $year = (int) $createdAt->setTimezone(new DateTimeZone('Europe/Bratislava'))->format('Y');
         $variableSymbol = BookingPaymentDetails::variableSymbol((int) $event['booking_id'], $year);
+        
         $amountCents = $event['price_total_cents'] === null
           ? null
           : (int) $event['price_total_cents'];
@@ -403,16 +465,20 @@ SQL);
         $voucherCheck = $pdo->prepare(
           'SELECT 1 FROM gift_vouchers WHERE redeemed_booking_id = ? AND status = ? LIMIT 1',
         );
+
         $voucherCheck->execute([(int) $event['booking_id'], 'redeemed']);
         $redeemedVoucher = $voucherCheck->fetchColumn() !== false;
 
         if ($redeemedVoucher) {
-          $paymentInstructions = 'Pobyt je uhradený darčekovým poukazom. Ďalšiu platbu neposielajte.';
+          $paymentInstructions = $guestLocale === 'en'
+            ? 'Your stay is prepaid with a gift voucher. No additional payment is required.'
+            : 'Pobyt je uhradený darčekovým poukazom. Ďalšiu platbu neposielajte.';
         } else {
           $paymentInstructions = BookingConfirmationEmailTemplate::paymentInstructions(
             $settings,
             $amountCents,
             $variableSymbol,
+            $guestLocale,
           );
 
           try {
@@ -429,6 +495,7 @@ SQL);
           $paidInvoice['number'],
           (int) $event['price_total_cents'],
           $paidTemplate,
+          $guestLocale,
         )
         : bookingMailContent(
           $event,
@@ -445,10 +512,11 @@ SQL);
         ->addTo($recipient)
         ->setSubject($content['subject'])
         ->setBody($content['body']);
+
       if (($receivedGuest || $confirmedGuest || $paidGuest || $cancelledGuest) && isset($content['html'], $content['show_logo'])) {
         $logoPath = dirname(__DIR__) . '/www/assets/images/logo.png';
         $message->setHtmlBody(
-          PaymentEmailTemplate::htmlDocument($content['html'], $content['show_logo'], is_file($logoPath)),
+          PaymentEmailTemplate::htmlDocument($content['html'], $content['show_logo'], is_file($logoPath), 'logo.png', $guestLocale),
           dirname($logoPath),
         );
       }
@@ -481,11 +549,14 @@ SQL);
         'cancelled' => 'Oznámenie o zrušení',
         default => 'Oznámenie o rezervácii',
       };
+
       $recipientKind = $event['recipient_type'] === 'admin' ? 'administrátorovi' : 'hosťovi';
+      
       $audit = $pdo->prepare(
         'INSERT INTO booking_audit_events (booking_id, event_type, detail, event_key)'
         . " VALUES (?, 'mail_sent', ?, ?) ON CONFLICT (event_key) DO NOTHING"
       );
+
       $audit->execute([
         (int) $event['booking_id'],
         $mailKind . ' odoslané ' . $recipientKind,
@@ -498,9 +569,11 @@ SQL);
       if ($pdo->inTransaction()) {
         $pdo->rollBack();
       }
+
       if (!isset($event) || $event === false) {
         throw $error;
       }
+
       // Only a generic error is logged. SMTP messages may contain credentials/PII.
       error_log('Booking mail delivery failed (' . get_class($error) . ').');
       $retry = $pdo->prepare(<<<'SQL'
@@ -522,11 +595,14 @@ if (realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
     if (!class_exists(SmtpMailer::class)) {
       throw new RuntimeException('Missing dependency nette/mail. Run composer require nette/mail.');
     }
+
     $from = bookingMailEnv('MAIL_FROM');
     $adminAddress = bookingMailEnv('BOOKING_ADMIN_EMAIL');
+
     if (!filter_var($from, FILTER_VALIDATE_EMAIL) || !filter_var($adminAddress, FILTER_VALIDATE_EMAIL)) {
       throw new RuntimeException('Invalid sender or administrator email address.');
     }
+
     $mailer = SmtpTransportFactory::create();
     $dsn = sprintf(
       'pgsql:host=%s;port=%s;dbname=%s',
@@ -534,11 +610,14 @@ if (realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
       bookingMailEnv('DB_PORT'),
       bookingMailEnv('DB_NAME'),
     );
+
     $pdo = new PDO($dsn, bookingMailEnv('DB_USER'), bookingMailEnv('DB_PASSWORD'), [
       PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     ]);
+
     $result = bookingMailDrain($pdo, $mailer, $from, $adminAddress, 25);
     echo sprintf("Sent: %d; failed: %d\n", $result['sent'], $result['failed']);
+    
     exit($result['failed'] === 0 ? 0 : 1);
   } catch (Throwable $error) {
     fwrite(STDERR, 'Booking mail worker error: ' . get_class($error) . "\n");

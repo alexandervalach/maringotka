@@ -68,6 +68,7 @@ final class BookingCancellationEmailTemplate
     string $contact,
     string $phone,
     ?array $template = null,
+    string $locale = 'sk',
   ): array {
     $template ??= self::defaults();
     self::validate($template['subject'], $template['body']);
@@ -77,9 +78,10 @@ final class BookingCancellationEmailTemplate
       '{{guest_name}}' => (string) $booking['guest_name'],
       '{{arrival}}' => (new \DateTimeImmutable((string) $booking['arrival_date']))->format('d.m.Y'),
       '{{departure}}' => (new \DateTimeImmutable((string) $booking['departure_date']))->format('d.m.Y'),
-      '{{reason}}' => $reason !== '' ? $reason : 'Dôvod nebol uvedený.',
-      '{{contact}}' => trim($contact) !== '' ? trim($contact) : 'prevádzkovateľa',
-      '{{phone_line}}' => trim($phone) !== '' ? 'Telefón prevádzkovateľa: ' . trim($phone) : '',
+      '{{reason}}' => $reason !== '' ? $reason : ($locale === 'en' ? 'No reason provided.' : 'Dôvod nebol uvedený.'),
+      '{{quote}}' => $quoteLines !== [] ? implode("\n", $quoteLines) : ($locale === 'en' ? 'Price breakdown unavailable.' : 'Cenový rozpis nie je dostupný.'),
+      '{{contact}}' => trim($contact) !== '' ? trim($contact) : ($locale === 'en' ? 'the accommodation operator' : 'prevádzkovateľa'),
+      '{{phone_line}}' => trim($phone) !== '' ? ($locale === 'en' ? 'Contact phone: ' : 'Telefón prevádzkovateľa: ') . trim($phone) : '',
     ];
     $subject = strtr($template['subject'], $values);
     $body = strtr($template['body'], $values);

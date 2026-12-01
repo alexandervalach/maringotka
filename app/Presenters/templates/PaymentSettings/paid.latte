@@ -2,9 +2,15 @@
 {block pageTitle}Mailové šablóny – Potvrdenie prijatia platby{/block}
 {block content}
 <main class="container inner-page cms-editor booking-payment-settings">
+  <nav aria-label="Administrácia"><a class="back-link" href="/admin">← Späť do administrácie</a></nav>
   <section class="info-card">
     <h1>Mailové šablóny</h1>
-    <p class="page-lead">Vyberte šablónu na úpravu.</p>
+    <div class="mail-template-locale" aria-labelledby="mail-template-locale-label">
+      <div class="mail-template-locale__switch" role="group" aria-labelledby="mail-template-locale-label">
+        <a href="{link this, mailLocale => 'sk'}" class="mail-template-locale__option {$mailLocale === 'sk' ? 'is-active' : ''}" aria-current="{$mailLocale === 'sk' ? 'true' : 'false'}">Slovenčina</a>
+        <a href="{link this, mailLocale => 'en'}" class="mail-template-locale__option {$mailLocale === 'en' ? 'is-active' : ''}" aria-current="{$mailLocale === 'en' ? 'true' : 'false'}">English</a>
+      </div>
+    </div>
     {include '_navigation.latte', current: 'paid'}
   </section>
   <section class="info-card">

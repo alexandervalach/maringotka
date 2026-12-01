@@ -15,29 +15,17 @@ final class PaymentEmailTemplate
 {
   private const DEFAULT_SUBJECT = 'Platobné údaje k rezervácii č. {{booking_id}}';
 
-  private const DEFAULT_BODY = <<<'MARKDOWN'
-Dobrý deň,
+  /** Reads the default text from its Markdown asset, never from PHP. */
+  private static function defaultBody(): string
+  {
+    $body = @file_get_contents(__DIR__ . '/../Components/Mail/payment-instructions.md');
 
-zasielame platobné údaje k potvrdenej rezervácii č. **{{booking_id}}**.
+    if ($body === false) {
+      throw new \RuntimeException('Chýba predvolená Markdown šablóna platobných údajov.');
+    }
 
-**Príjemca:** {{holder}}
-
-**IBAN:** {{iban}}
-
-BIC: {{bic}}
-
-**Suma:** {{amount}} EUR
-
-**Variabilný symbol:** {{variable_symbol}}
-
-**Správa pre príjemcu:** Rezervacia VS {{variable_symbol}}
-
-Platbu odošlite bankovým prevodom na uvedený účet. Ak vaša banka podporuje PAY by square, môžete využiť priložený QR kód (ak je priložený).
-
-Pred potvrdením platby skontrolujte platobné údaje.
-
-Ďakujeme.
-MARKDOWN;
+    return rtrim($body, "\r\n");
+  }
 
   /**
    * @return array{subject: string, body: string, show_logo: bool}
@@ -46,7 +34,7 @@ MARKDOWN;
   {
     return [
       'subject' => self::DEFAULT_SUBJECT,
-      'body' => self::DEFAULT_BODY,
+      'body' => self::defaultBody(),
       'show_logo' => true,
     ];
   }
@@ -59,14 +47,17 @@ MARKDOWN;
     if (trim($subject) === '' || strlen($subject) > 180 || strpbrk($subject, "\r\n") !== false) {
       throw new InvalidArgumentException('Predmet musí mať najviac 180 znakov a nesmie obsahovať nový riadok.');
     }
+    
     if (trim($body) === '' || strlen($body) > 10000) {
       throw new InvalidArgumentException('Text e-mailu musí mať najviac 10 000 znakov.');
     }
+
     foreach (['{{holder}}', '{{iban}}', '{{amount}}', '{{variable_symbol}}'] as $required) {
       if (!str_contains($body, $required)) {
         throw new InvalidArgumentException('V texte chýba povinná značka ' . $required . '.');
       }
     }
+
     foreach ([$subject, $body] as $text) {
       preg_match_all('/\{\{([^{}]*)\}\}/u', $text, $matches);
       foreach ($matches[1] as $placeholder) {
@@ -92,6 +83,7 @@ MARKDOWN;
   ): array {
     $template ??= self::defaults();
     self::validateTemplate($template['subject'], $template['body']);
+
     $values = [
       '{{booking_id}}' => (string) $bookingId,
       '{{holder}}' => $holder,
@@ -100,13 +92,18 @@ MARKDOWN;
       '{{amount}}' => BookingPaymentDetails::amount($cents),
       '{{variable_symbol}}' => $variableSymbol,
     ];
+    
     $subject = strtr($template['subject'], $values);
+    
     // When no BIC is configured, omit the optional BIC line entirely.
     $bodyTemplate = $template['body'];
+
     if ($bic === null || $bic === '') {
       $bodyTemplate = preg_replace('/^BIC: \{\{bic\}\}\n?/m', '', $bodyTemplate) ?? $bodyTemplate;
     }
+
     $body = strtr($bodyTemplate, $values);
+
     return [
       'subject' => $subject,
       'body' => self::plainText($body),
@@ -155,9 +152,11 @@ MARKDOWN;
     $safe = htmlspecialchars(str_replace(["\r\n", "\r"], "\n", $text), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $blocks = preg_split('/\n{2,}/', trim($safe)) ?: [];
     $html = '';
+
     foreach ($blocks as $block) {
       $block = preg_replace('/\*\*([^*\n]+)\*\*/u', '<strong>$1</strong>', $block) ?? $block;
       $block = preg_replace('/(?<!\*)\*([^*\n]+)\*(?!\*)/u', '<em>$1</em>', $block) ?? $block;
+      
       if (str_starts_with($block, '# ')) {
         $html .= '<h2>' . substr($block, 2) . '</h2>';
       } else {
@@ -177,12 +176,15 @@ MARKDOWN;
     bool $showLogo,
     bool $logoExists = true,
     string $logoSrc = 'logo.png',
+    string $locale = 'sk',
   ): string
   {
     $logo = $showLogo && $logoExists
       ? '<img src="' . htmlspecialchars($logoSrc, ENT_QUOTES, 'UTF-8') . '" alt="Maringotka na Závadke" width="160" style="max-width:160px;height:auto;display:block;margin-top:24px">'
       : '';
-    return '<!doctype html><html lang="sk"><head><meta charset="UTF-8"></head>'
+    $language = $locale === 'en' ? 'en' : 'sk';
+    
+    return '<!doctype html><html lang="' . $language . '"><head><meta charset="UTF-8"></head>'
       . '<body style="margin:0;padding:24px;background:#f7f6f1;font-family:Arial,sans-serif;color:#263c31">'
       . '<div style="max-width:620px;margin:auto;padding:30px;background:#fff;border:1px solid #e7e3d8;border-radius:12px">'
       . '<div style="font-size:15px;line-height:1.7">' . $bodyHtml . '</div>' . $logo

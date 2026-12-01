@@ -17,6 +17,6 @@ Assert::type('string', $migration);
 Assert::contains('price_quote', $repository);
 Assert::contains('price_total_cents', $repository);
 Assert::contains('json_encode($quote, JSON_THROW_ON_ERROR)', $repository);
-Assert::contains('$minimum, $quote)', $presenter);
+Assert::contains('$minimum, $quote, (string) $this->getParameter(\'locale\'))', $presenter);
 Assert::contains('price_quote jsonb', $migration);
 Assert::contains('price_total_cents integer', $migration);

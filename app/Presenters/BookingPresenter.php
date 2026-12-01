@@ -92,7 +92,7 @@ final class BookingPresenter extends BasePresenter
     if (!is_string($locale) || !SupportedLocales::isSupported($locale)) {
       $this->error('Unknown language.', 404);
     }
-
+    
     $this->translator->setLocale($locale);
     $this->template->setTranslator($this->translator, $locale);
     $this->template->add('locale', $locale);
@@ -108,12 +108,12 @@ final class BookingPresenter extends BasePresenter
     $calendarEnd = $today->modify('first day of this month')->modify('+12 months');
     $this->template->add('calendarToday', $today->format('Y-m-d'));
     $this->template->add('calendarUntil', $calendarEnd->format('Y-m-d'));
-
+    
     $this->template->add('blockedIntervals', $this->bookings->blockedIntervals(
       $today->format('Y-m-d'),
       $calendarEnd->format('Y-m-d'),
     ));
-
+    
     $this->template->add('closedIntervals', $this->blackouts->intervals(
       $today->format('Y-m-d'),
       $calendarEnd->format('Y-m-d'),
@@ -133,10 +133,12 @@ final class BookingPresenter extends BasePresenter
   {
     $locale = $this->getParameter('locale');
     $form = $this->forms->create($locale === 'en' ? 'en' : 'sk');
+
     $form->onSuccess[] = function (Form $form): void {
       $submitted = $this->getHttpRequest()->getPost('cf-turnstile-response');
       $token = is_string($submitted) ? $submitted : '';
       $ip = $this->getHttpRequest()->getRemoteAddress();
+
       if ($this->turnstile->enabled() && !$this->limiter->allow('booking_submit', $ip, 5, 3600)) {
         $form->addError((string) $this->translator->translate('messages.security.tooManyRequests'));
         return;
@@ -151,7 +153,7 @@ final class BookingPresenter extends BasePresenter
       $arrival = (string) $values['arrival_date'];
       $departure = (string) $values['departure_date'];
       $minimum = $this->pricing->getPrices()['minimum_nights'];
-
+      
       try {
         $voucherCode = strtoupper(trim((string) ($values['voucher_code'] ?? '')));
 
@@ -177,7 +179,7 @@ final class BookingPresenter extends BasePresenter
         ];
 
         if ($voucherCode !== '') {
-          $token = $this->bookings->requestWithVoucher($guestDetails, $voucherCode);
+          $token = $this->bookings->requestWithVoucher($guestDetails, $voucherCode, (string) $this->getParameter('locale'));
         } else {
           // The browser total is display-only. Recalculate the ordinary stay server-side.
           $quote = (new BookingPriceCalculator())->calculate($arrival, $departure, $this->pricing->getPrices(), [
@@ -187,7 +189,7 @@ final class BookingPresenter extends BasePresenter
             'frizzante' => (int) ($values['frizzante'] ?? 0),
             'canvas_bag' => (int) ($values['canvas_bag'] ?? 0),
           ]);
-          $token = $this->bookings->request($guestDetails, $minimum, $quote);
+          $token = $this->bookings->request($guestDetails, $minimum, $quote, (string) $this->getParameter('locale'));
         }
       } catch (BookingUnavailableException $error) {
         $form->addError('Zvolený termín bol medzičasom obsadený.');
@@ -200,10 +202,11 @@ final class BookingPresenter extends BasePresenter
       // Read exactly the saved reservation and its authoritative price snapshot.
       // Never expose the cancellation token or other internal credentials.
       $record = $this->bookings->confirmationForToken($token);
-
+      
       if ($record !== null) {
         $quote = $record['quote'];
         $en = $this->getParameter('locale') === 'en';
+
         $serviceNames = [
           'wellness' => $en ? 'Private wellness' : 'Súkromný wellness',
           'breakfast' => $en ? 'Breakfast' : 'Raňajky',
@@ -211,7 +214,7 @@ final class BookingPresenter extends BasePresenter
           'frizzante' => 'Frizzante',
           'canvas_bag' => $en ? 'Canvas bag' : 'Plátená taška',
         ];
-
+        
         $services = [];
         $items = $quote['items'] ?? [];
 
@@ -227,6 +230,7 @@ final class BookingPresenter extends BasePresenter
         }
 
         $voucher = isset($quote['gift_voucher_id']) && (int) $quote['gift_voucher_id'] > 0;
+        
         $this->submittedSummary = [
           'number' => 'R-' . str_pad((string) $record['id'], 6, '0', STR_PAD_LEFT),
           'arrival' => (new \DateTimeImmutable($arrival))->format('d.m.Y'),
@@ -239,7 +243,7 @@ final class BookingPresenter extends BasePresenter
           'voucher' => $voucher,
         ];
       }
-      
+
       $this->requestSubmitted = true;
     };
     return $form;

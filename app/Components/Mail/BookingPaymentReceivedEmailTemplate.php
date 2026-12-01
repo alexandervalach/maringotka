@@ -46,11 +46,14 @@ final class BookingPaymentReceivedEmailTemplate
     if (trim($subject) === '' || strlen($subject) > 180 || strpbrk($subject, "\r\n") !== false) {
       throw new InvalidArgumentException('Predmet musí byť jeden riadok s najviac 180 znakmi.');
     }
+
     if (trim($body) === '' || strlen($body) > 10000) {
       throw new InvalidArgumentException('Text musí mať najviac 10 000 znakov.');
     }
+
     foreach ([$subject, $body] as $text) {
       preg_match_all('/\{\{([^{}]*)\}\}/u', $text, $matches);
+      
       foreach ($matches[1] as $placeholder) {
         if (!in_array($placeholder, ['booking_id', 'guest_name', 'arrival', 'departure', 'amount', 'invoice_number'], true)) {
           throw new InvalidArgumentException('Neznáma značka {{' . $placeholder . '}}.');
@@ -64,20 +67,23 @@ final class BookingPaymentReceivedEmailTemplate
    * @param array{subject: string, body: string, show_logo: bool}|null $template
    * @return array{subject: string, body: string, html: string, show_logo: bool}
    */
-  public static function content(array $booking, string $invoiceNumber, int $amountCents, ?array $template = null): array
+  public static function content(array $booking, string $invoiceNumber, int $amountCents, ?array $template = null, string $locale = 'sk'): array
   {
     $template ??= self::defaults();
     self::validate($template['subject'], $template['body']);
+
     $values = [
       '{{booking_id}}' => str_pad((string) (int) $booking['booking_id'], 6, '0', STR_PAD_LEFT),
       '{{guest_name}}' => (string) $booking['guest_name'],
       '{{arrival}}' => (new \DateTimeImmutable((string) $booking['arrival_date']))->format('d.m.Y'),
       '{{departure}}' => (new \DateTimeImmutable((string) $booking['departure_date']))->format('d.m.Y'),
-      '{{amount}}' => number_format($amountCents / 100, 2, ',', ' ') . ' €',
+      '{{amount}}' => number_format($amountCents / 100, 2, $locale === 'en' ? '.' : ',', $locale === 'en' ? ',' : ' ') . ' €',
       '{{invoice_number}}' => $invoiceNumber,
     ];
+
     $subject = strtr($template['subject'], $values);
     $body = strtr($template['body'], $values);
+
     return [
       'subject' => $subject,
       'body' => PaymentEmailTemplate::plainText($body),

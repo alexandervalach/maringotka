@@ -8,6 +8,7 @@ use App\Helpers\BookingRequestEmailTemplate;
 use App\Components\Mail\BookingConfirmationEmailTemplate;
 use App\Components\Mail\BookingPaymentReceivedEmailTemplate;
 use App\Components\Mail\BookingCancellationEmailTemplate;
+use App\Components\Mail\BookingMailEnglishDefaults;
 use App\Infrastructure\Database\ConnectionFactory;
 use Nette\Database\Explorer;
 
@@ -19,6 +20,15 @@ final class MailTemplateRepository
 {
   private readonly Explorer $database;
 
+  /** Preserves existing Slovak keys and separates editable English templates. */
+  private static function key(string $event, string $locale): string
+  {
+    if (!in_array($locale, ['sk', 'en'], true)) {
+      throw new \InvalidArgumentException('Unsupported email template locale.');
+    }
+    return $event . ($locale === 'en' ? '_en' : '');
+  }
+
   public function __construct(ConnectionFactory $connections)
   {
     $this->database = $connections->createExplorer();
@@ -27,20 +37,21 @@ final class MailTemplateRepository
   /**
    * @return array{subject: string, body: string, show_logo: bool}
    */
-  public function received(): array
+  public function received(string $locale = 'sk'): array
   {
     $row = $this->database->query(
       'SELECT subject, body, show_logo FROM booking_mail_templates WHERE template_key = ?',
-      'received',
+      self::key('received', $locale),
     )->fetch();
-    return $row === null ? BookingRequestEmailTemplate::defaults() : [
+
+    return $row === null ? ($locale === 'en' ? BookingMailEnglishDefaults::forEvent('received') : BookingRequestEmailTemplate::defaults()) : [
       'subject' => (string) $row['subject'],
       'body' => (string) $row['body'],
       'show_logo' => (bool) $row['show_logo'],
     ];
   }
 
-  public function saveReceived(string $subject, string $body, bool $showLogo): void
+  public function saveReceived(string $subject, string $body, bool $showLogo, string $locale = 'sk'): void
   {
     BookingRequestEmailTemplate::validate($subject, $body);
     $this->database->query(
@@ -48,32 +59,33 @@ final class MailTemplateRepository
       . ' VALUES (?, ?, ?, ?, now()) ON CONFLICT (template_key) DO UPDATE SET'
       . ' subject = EXCLUDED.subject, body = EXCLUDED.body,'
       . ' show_logo = EXCLUDED.show_logo, updated_at = now()',
-      'received', $subject, $body, $showLogo,
+      self::key('received', $locale), $subject, $body, $showLogo,
     );
   }
 
-  public function resetReceived(): void
+  public function resetReceived(string $locale = 'sk'): void
   {
-    $this->database->query('DELETE FROM booking_mail_templates WHERE template_key = ?', 'received');
+    $this->database->query('DELETE FROM booking_mail_templates WHERE template_key = ?', self::key('received', $locale));
   }
 
   /**
    * @return array{subject: string, body: string, show_logo: bool}
    */
-  public function confirmed(): array
+  public function confirmed(string $locale = 'sk'): array
   {
     $row = $this->database->query(
       'SELECT subject, body, show_logo FROM booking_mail_templates WHERE template_key = ?',
-      'confirmed',
+      self::key('confirmed', $locale),
     )->fetch();
-    return $row === null ? BookingConfirmationEmailTemplate::defaults() : [
+
+    return $row === null ? ($locale === 'en' ? BookingMailEnglishDefaults::forEvent('confirmed') : BookingConfirmationEmailTemplate::defaults()) : [
       'subject' => (string) $row['subject'],
       'body' => (string) $row['body'],
       'show_logo' => (bool) $row['show_logo'],
     ];
   }
 
-  public function saveConfirmed(string $subject, string $body, bool $showLogo): void
+  public function saveConfirmed(string $subject, string $body, bool $showLogo, string $locale = 'sk'): void
   {
     BookingConfirmationEmailTemplate::validate($subject, $body);
     $this->database->query(
@@ -81,31 +93,32 @@ final class MailTemplateRepository
       . ' VALUES (?, ?, ?, ?, now()) ON CONFLICT (template_key) DO UPDATE SET'
       . ' subject = EXCLUDED.subject, body = EXCLUDED.body,'
       . ' show_logo = EXCLUDED.show_logo, updated_at = now()',
-      'confirmed', $subject, $body, $showLogo,
+      self::key('confirmed', $locale), $subject, $body, $showLogo,
     );
   }
 
-  public function resetConfirmed(): void
+  public function resetConfirmed(string $locale = 'sk'): void
   {
-    $this->database->query('DELETE FROM booking_mail_templates WHERE template_key = ?', 'confirmed');
+    $this->database->query('DELETE FROM booking_mail_templates WHERE template_key = ?', self::key('confirmed', $locale));
   }
   /**
    * @return array{subject: string, body: string, show_logo: bool}
    */
-  public function paid(): array
+  public function paid(string $locale = 'sk'): array
   {
     $row = $this->database->query(
       'SELECT subject, body, show_logo FROM booking_mail_templates WHERE template_key = ?',
-      'paid',
+      self::key('paid', $locale),
     )->fetch();
-    return $row === null ? BookingPaymentReceivedEmailTemplate::defaults() : [
+
+    return $row === null ? ($locale === 'en' ? BookingMailEnglishDefaults::forEvent('paid') : BookingPaymentReceivedEmailTemplate::defaults()) : [
       'subject' => (string) $row['subject'],
       'body' => (string) $row['body'],
       'show_logo' => (bool) $row['show_logo'],
     ];
   }
 
-  public function savePaid(string $subject, string $body, bool $showLogo): void
+  public function savePaid(string $subject, string $body, bool $showLogo, string $locale = 'sk'): void
   {
     BookingPaymentReceivedEmailTemplate::validate($subject, $body);
     $this->database->query(
@@ -113,32 +126,33 @@ final class MailTemplateRepository
       . ' VALUES (?, ?, ?, ?, now()) ON CONFLICT (template_key) DO UPDATE SET'
       . ' subject = EXCLUDED.subject, body = EXCLUDED.body,'
       . ' show_logo = EXCLUDED.show_logo, updated_at = now()',
-      'paid', $subject, $body, $showLogo,
+      self::key('paid', $locale), $subject, $body, $showLogo,
     );
   }
 
-  public function resetPaid(): void
+  public function resetPaid(string $locale = 'sk'): void
   {
-    $this->database->query('DELETE FROM booking_mail_templates WHERE template_key = ?', 'paid');
+    $this->database->query('DELETE FROM booking_mail_templates WHERE template_key = ?', self::key('paid', $locale));
   }
 
   /**
    * @return array{subject: string, body: string, show_logo: bool}
    */
-  public function cancelled(): array
+  public function cancelled(string $locale = 'sk'): array
   {
     $row = $this->database->query(
       'SELECT subject, body, show_logo FROM booking_mail_templates WHERE template_key = ?',
-      'cancelled',
+      self::key('cancelled', $locale),
     )->fetch();
-    return $row === null ? BookingCancellationEmailTemplate::defaults() : [
+    
+    return $row === null ? ($locale === 'en' ? BookingMailEnglishDefaults::forEvent('cancelled') : BookingCancellationEmailTemplate::defaults()) : [
       'subject' => (string) $row['subject'],
       'body' => (string) $row['body'],
       'show_logo' => (bool) $row['show_logo'],
     ];
   }
 
-  public function saveCancelled(string $subject, string $body, bool $showLogo): void
+  public function saveCancelled(string $subject, string $body, bool $showLogo, string $locale = 'sk'): void
   {
     BookingCancellationEmailTemplate::validate($subject, $body);
     $this->database->query(
@@ -146,12 +160,12 @@ final class MailTemplateRepository
       . ' VALUES (?, ?, ?, ?, now()) ON CONFLICT (template_key) DO UPDATE SET'
       . ' subject = EXCLUDED.subject, body = EXCLUDED.body,'
       . ' show_logo = EXCLUDED.show_logo, updated_at = now()',
-      'cancelled', $subject, $body, $showLogo,
+      self::key('cancelled', $locale), $subject, $body, $showLogo,
     );
   }
 
-  public function resetCancelled(): void
+  public function resetCancelled(string $locale = 'sk'): void
   {
-    $this->database->query('DELETE FROM booking_mail_templates WHERE template_key = ?', 'cancelled');
+    $this->database->query('DELETE FROM booking_mail_templates WHERE template_key = ?', self::key('cancelled', $locale));
   }
 }

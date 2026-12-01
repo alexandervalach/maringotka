@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Model;
 
 use App\Infrastructure\Database\ConnectionFactory;
+use App\Localization\SupportedLocales;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use Nette\Database\DriverException;
@@ -85,19 +86,24 @@ final class BookingRepository extends Repository
   {
     $start = DateTimeImmutable::createFromFormat('!Y-m-d', $arrival);
     $end = DateTimeImmutable::createFromFormat('!Y-m-d', $departure);
+    
     if ($start === false || $end === false || $start->format('Y-m-d') !== $arrival || $end->format('Y-m-d') !== $departure) {
       throw new InvalidArgumentException('Zadajte platné dátumy príchodu a odchodu.');
     }
+
     if ($start < new DateTimeImmutable('today')) {
       throw new InvalidArgumentException('Dátum príchodu nemôže byť v minulosti.');
     }
+
     // The public calendar displays twelve months, including the current month.
     // Checkout on the first day after that window is allowed.
     $calendarUntil = (new DateTimeImmutable('first day of this month'))->modify('+12 months');
     if ($start >= $calendarUntil || $end > $calendarUntil) {
       throw new InvalidArgumentException('Zvoľte termín v rámci nasledujúcich 12 kalendárnych mesiacov.');
     }
+
     $nights = (int) $start->diff($end)->format('%r%a');
+    
     if ($nights < $minimumNights || $nights > BookingPriceCalculator::MAX_NIGHTS) {
       throw new InvalidArgumentException(sprintf('Pobyt musí trvať od %d do %d nocí.', $minimumNights, BookingPriceCalculator::MAX_NIGHTS));
     }
@@ -111,8 +117,12 @@ final class BookingRepository extends Repository
    * @param array{arrival: string, departure: string, nights: int, items: list<array{code: string, quantity: int, unit_price_cents: int, total_cents: int, unit: string}>, accommodation_cents: int, extras_cents: int, total_cents: int} $quote Price snapshot calculated on the server from current rates.
    * @return string One-time cancellation token; only its hash is persisted.
    */
-  public function request(array $values, int $minimumNights, array $quote): string
+  public function request(array $values, int $minimumNights, array $quote, string $locale = 'sk'): string
   {
+    if (!SupportedLocales::isSupported($locale)) {
+      throw new InvalidArgumentException('Unsupported booking locale.');
+    }
+
     self::validateStay($values['arrival_date'], $values['departure_date'], $minimumNights);
    
     if ($quote['arrival'] !== $values['arrival_date'] || $quote['departure'] !== $values['departure_date']
@@ -154,6 +164,7 @@ final class BookingRepository extends Repository
         'departure_date' => $values['departure_date'],
         'guest_name' => $name,
         'guest_email' => $email,
+        'locale' => $locale,
         'guest_phone' => $phone === '' ? null : $phone,
         'guest_note' => $note,
         'status' => 'pending',
@@ -182,14 +193,17 @@ final class BookingRepository extends Repository
     $row = $this->getTable()
       ->where('cancellation_token_hash', hash('sha256', $token))
       ->fetch();
+
     if ($row === null) {
       return null;
     }
 
     $quote = $row['price_quote'];
+
     if (is_string($quote)) {
       $quote = json_decode($quote, true);
     }
+
     if (!is_array($quote)) {
       return null;
     }
@@ -209,7 +223,7 @@ final class BookingRepository extends Repository
    * @param string $alias Public redemption code.
    * @return string Cancellation token; never disclose it on the page.
    */
-  public function requestWithVoucher(array $values, string $alias): string
+  public function requestWithVoucher(array $values, string $alias, string $locale = 'sk'): string
   {
     $alias = strtoupper(trim($alias));
 
@@ -296,7 +310,7 @@ final class BookingRepository extends Repository
         'gift_voucher_id' => (int) $voucher['id'],
       ];
 
-      $token = $this->request($values, $nights, $quote);
+      $token = $this->request($values, $nights, $quote, $locale);
       $booking = $this->database->query(
         'SELECT id FROM booking_requests WHERE cancellation_token_hash = ?',
         hash('sha256', $token),

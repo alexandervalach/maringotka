@@ -2,15 +2,21 @@
 {block pageTitle}Mailové šablóny – Zrušenie rezervácie{/block}
 {block content}
 <main class="container inner-page cms-editor booking-payment-settings">
+  <nav aria-label="Administrácia"><a class="back-link" href="/admin">← Späť do administrácie</a></nav>
   <section class="info-card">
     <h1>Mailové šablóny</h1>
-    <p class="page-lead">Vyberte šablónu na úpravu.</p>
+    <div class="mail-template-locale" aria-labelledby="mail-template-locale-label">
+      <div class="mail-template-locale__switch" role="group" aria-labelledby="mail-template-locale-label">
+        <a href="{link this, mailLocale => 'sk'}" class="mail-template-locale__option {$mailLocale === 'sk' ? 'is-active' : ''}" aria-current="{$mailLocale === 'sk' ? 'true' : 'false'}">Slovenčina</a>
+        <a href="{link this, mailLocale => 'en'}" class="mail-template-locale__option {$mailLocale === 'en' ? 'is-active' : ''}" aria-current="{$mailLocale === 'en' ? 'true' : 'false'}">English</a>
+      </div>
+    </div>
     {include '_navigation.latte', current: 'cancelled'}
   </section>
   <section class="info-card">
     <h2>Zrušenie rezervácie</h2>
     <p class="booking-payment__hint">Správa sa odošle zákazníkovi, keď je rezervácia zrušená. Oznámenie administrátorovi zostáva nezmenené.</p>
-    <p class="booking-payment__hint">Značky: <code>{= '{{booking_id}}'}</code>, <code>{= '{{guest_name}}'}</code>, <code>{= '{{arrival}}'}</code>, <code>{= '{{departure}}'}</code>, <code>{= '{{reason}}'}</code>, <code>{= '{{quote}}'}</code>, <code>{= '{{contact}}'}</code>, <code>{= '{{phone_line}}'}</code>. Číslo, dátumy, dôvod a pôvodný cenový rozpis sú povinné.</p>
+    <p class="booking-payment__hint">Značky: <code>{= '{{booking_id}}'}</code>, <code>{= '{{guest_name}}'}</code>, <code>{= '{{arrival}}'}</code>, <code>{= '{{departure}}'}</code>, <code>{= '{{reason}}'}</code>, <code>{= '{{quote}}'}</code>, <code>{= '{{contact}}'}</code>, <code>{= '{{phone_line}}'}</code>. Číslo, dátumy a dôvod sú povinné; cenový rozpis je voliteľný.</p>
     {foreach $flashes as $flash}<p role="status" class="booking-payment__notice">{$flash->message}</p>{/foreach}
     <div class="cms-form booking-payment-settings__form">
       {form cancelledTemplateForm}
@@ -24,7 +30,7 @@
     <h3>Náhľad šablóny (výhradne fiktívne údaje)</h3>
     <p><strong>Predmet:</strong> {$emailPreviewSubject}</p>
     <iframe title="Náhľad oznámenia o zrušení rezervácie" sandbox="" srcdoc="{$emailPreviewHtml}" style="width:100%;min-height:540px;border:1px solid #ddd;border-radius:10px;background:#fff"></iframe>
-    <p class="booking-payment__hint">Náhľad sa aktualizuje po uložení. V skutočnom e-maile sa použije dôvod zrušenia a pôvodný cenový rozpis rezervácie.</p>
+    <p class="booking-payment__hint">Náhľad sa aktualizuje po uložení. V skutočnom e-maile sa použije dôvod zrušenia konkrétnej rezervácie.</p>
   </section>
 </main>
 {/block}

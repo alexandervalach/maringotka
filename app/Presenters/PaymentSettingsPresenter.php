@@ -20,12 +20,27 @@ use App\Forms\PaymentSettingsFormFactory;
 use App\Helpers\PaymentEmailTemplate;
 use InvalidArgumentException;
 use Nette\Application\UI\Form;
+use Nette\Application\Attributes\Persistent;
 
 /**
  * Admin-only maintenance of the bank account used for manual payments.
  */
 final class PaymentSettingsPresenter extends BasePresenter
 {
+  #[Persistent]
+  public string $mailLocale = 'sk';
+
+  private function editorLocale(): string
+  {
+    return $this->mailLocale === 'en' ? 'en' : 'sk';
+  }
+
+  protected function beforeRender(): void
+  {
+    parent::beforeRender();
+    $this->template->mailLocale = $this->editorLocale();
+  }
+
   private readonly BookingInvoiceRepository $invoices;
 
   private readonly BookingInvoiceFormFactory $invoiceForms;
@@ -105,7 +120,7 @@ final class PaymentSettingsPresenter extends BasePresenter
       'SK0000000000000000000000',
       null,
       12345,
-      '2099000001',
+      (new \DateTimeImmutable('today'))->format('Y') . '000001',
       $template,
     );
     // Preview uses a deliberately fake IBAN and never contacts SMTP or by square.
@@ -123,20 +138,20 @@ final class PaymentSettingsPresenter extends BasePresenter
    */
   public function renderReceived(): void
   {
-    $template = $this->mailTemplates->received();
+    $template = $this->mailTemplates->received($this->editorLocale());
     $sample = BookingRequestEmailTemplate::content([
       'booking_id' => 42,
-      'guest_name' => 'Testovaci host',
+      'guest_name' => $this->editorLocale() === 'en' ? 'Test guest' : 'Testovaci host',
       'arrival_date' => (new \DateTimeImmutable('today'))->format('Y-m-d'),
       'departure_date' => (new \DateTimeImmutable('tomorrow'))->format('Y-m-d'),
     ], [
-      '- Prva noc: 1 × 100,00 € = 100,00 €',
-      '- Doplnok: 1 × 15,00 € = 15,00 €',
-      'Spolu: 115,00 €',
+      ($this->editorLocale() === 'en' ? '- First night: 1 × 100.00 € = 100.00 €' : '- Prva noc: 1 × 100,00 € = 100,00 €'),
+      ($this->editorLocale() === 'en' ? '- Extra: 1 × 15.00 € = 15.00 €' : '- Doplnok: 1 × 15,00 € = 15,00 €'),
+      ($this->editorLocale() === 'en' ? 'Total: 115.00 €' : 'Spolu: 115,00 €'),
     ], 'kontakt@example.test', $template);
     $this->template->emailPreviewSubject = $sample['subject'];
     $this->template->emailPreviewHtml = PaymentEmailTemplate::htmlDocument(
-      $sample['html'], $sample['show_logo'], true, '/assets/images/logo.png',
+      $sample['html'], $sample['show_logo'], true, '/assets/images/logo.png', $this->editorLocale(),
     );
   }
 
@@ -147,20 +162,23 @@ final class PaymentSettingsPresenter extends BasePresenter
   {
     $sample = BookingConfirmationEmailTemplate::content([
       'booking_id' => 42,
-      'guest_name' => 'Testovaci host',
+      'guest_name' => $this->editorLocale() === 'en' ? 'Test guest' : 'Testovaci host',
       'arrival_date' => (new \DateTimeImmutable('today'))->format('Y-m-d'),
       'departure_date' => (new \DateTimeImmutable('tomorrow'))->format('Y-m-d'),
     ], [
-      '- Prvá noc: 1 × 100,00 € = 100,00 €',
-      '- Doplnok: 1 × 15,00 € = 15,00 €',
-      'Spolu: 115,00 €',
+      ($this->editorLocale() === 'en' ? '- First night: 1 × 100.00 € = 100.00 €' : '- Prvá noc: 1 × 100,00 € = 100,00 €'),
+      ($this->editorLocale() === 'en' ? '- Extra: 1 × 15.00 € = 15.00 €' : '- Doplnok: 1 × 15,00 € = 15,00 €'),
+      ($this->editorLocale() === 'en' ? 'Total: 115.00 €' : 'Spolu: 115,00 €'),
     ], 'kontakt@example.test',
-      "Platbu možno vykonať po prijatí platobných údajov.\n\nPríjemca: Fiktivny prijemca\nIBAN: testovací údaj (neplatný)\nSuma: 115.00 EUR\nVS: 2099000042",
-      $this->mailTemplates->confirmed(),
+      ($this->editorLocale() === 'en'
+        ? "Payment can be made after receiving bank details.\n\nBeneficiary: Test recipient\nIBAN: invalid example\nAmount: 115.00 EUR\nReference: 2026000042"
+        : "Platbu možno vykonať po prijatí platobných údajov.\n\nPríjemca: Fiktivny prijemca\nIBAN: testovací údaj (neplatný)\nSuma: 115.00 EUR\nVS: 2026000042"),
+      $this->mailTemplates->confirmed($this->editorLocale()),
     );
+
     $this->template->emailPreviewSubject = $sample['subject'];
     $this->template->emailPreviewHtml = PaymentEmailTemplate::htmlDocument(
-      $sample['html'], $sample['show_logo'], true, '/assets/images/logo.png',
+      $sample['html'], $sample['show_logo'], true, '/assets/images/logo.png', $this->editorLocale(),
     );
   }
 
@@ -171,13 +189,14 @@ final class PaymentSettingsPresenter extends BasePresenter
   {
     $sample = BookingPaymentReceivedEmailTemplate::content([
       'booking_id' => 42,
-      'guest_name' => 'Testovací hosť',
+      'guest_name' => $this->editorLocale() === 'en' ? 'Test guest' : 'Testovací hosť',
       'arrival_date' => (new \DateTimeImmutable('today'))->format('Y-m-d'),
       'departure_date' => (new \DateTimeImmutable('tomorrow'))->format('Y-m-d'),
-    ], '2099-06-F000042', 12000, $this->mailTemplates->paid());
+    ], (new \DateTimeImmutable('today'))->format('Y-m') . '-F000042', 12000, $this->mailTemplates->paid($this->editorLocale()), $this->editorLocale());
+    
     $this->template->emailPreviewSubject = $sample['subject'];
     $this->template->emailPreviewHtml = PaymentEmailTemplate::htmlDocument(
-      $sample['html'], $sample['show_logo'], true, '/assets/images/logo.png',
+      $sample['html'], $sample['show_logo'], true, '/assets/images/logo.png', $this->editorLocale(),
     );
   }
 
@@ -188,18 +207,19 @@ final class PaymentSettingsPresenter extends BasePresenter
   {
     $sample = BookingCancellationEmailTemplate::content([
       'booking_id' => 42,
-      'guest_name' => 'Testovací hosť',
+      'guest_name' => $this->editorLocale() === 'en' ? 'Test guest' : 'Testovací hosť',
       'arrival_date' => (new \DateTimeImmutable('today'))->format('Y-m-d'),
       'departure_date' => (new \DateTimeImmutable('tomorrow'))->format('Y-m-d'),
-      'decision_reason' => 'Termín bol zrušený po dohode s hosťom.',
+      'decision_reason' => $this->editorLocale() === 'en' ? 'Cancelled by mutual agreement.' : 'Termín bol zrušený po dohode s hosťom.',
     ], [
-      '- Prvá noc: 1 × 100,00 € = 100,00 €',
-      '- Doplnok: 1 × 15,00 € = 15,00 €',
-      'Spolu: 115,00 €',
-    ], 'kontakt@example.test', '+421 900 000 000', $this->mailTemplates->cancelled());
+      ($this->editorLocale() === 'en' ? '- First night: 1 × 100.00 € = 100.00 €' : '- Prvá noc: 1 × 100,00 € = 100,00 €'),
+      ($this->editorLocale() === 'en' ? '- Extra: 1 × 15.00 € = 15.00 €' : '- Doplnok: 1 × 15,00 € = 15,00 €'),
+      ($this->editorLocale() === 'en' ? 'Total: 115.00 €' : 'Spolu: 115,00 €'),
+    ], 'kontakt@example.test', '+421 900 000 000', $this->mailTemplates->cancelled($this->editorLocale()), $this->editorLocale());
+    
     $this->template->emailPreviewSubject = $sample['subject'];
     $this->template->emailPreviewHtml = PaymentEmailTemplate::htmlDocument(
-      $sample['html'], $sample['show_logo'], true, '/assets/images/logo.png',
+      $sample['html'], $sample['show_logo'], true, '/assets/images/logo.png', $this->editorLocale(),
     );
   }
 
@@ -208,25 +228,30 @@ final class PaymentSettingsPresenter extends BasePresenter
    */
   protected function createComponentCancelledTemplateForm(): Form
   {
-    $form = $this->mailForms->createTemplate($this->mailTemplates->cancelled());
+    $form = $this->mailForms->createTemplate($this->mailTemplates->cancelled($this->editorLocale()));
     $form->onSuccess[] = function (Form $form): void {
       $restore = $form->getComponent('restore');
+
       if ($restore instanceof \Nette\Forms\Controls\SubmitButton && $restore->isSubmittedBy()) {
-        $this->mailTemplates->resetCancelled();
+        $this->mailTemplates->resetCancelled($this->editorLocale());
         $this->flashMessage('Predvolená šablóna zrušenia rezervácie bola obnovená.', 'success');
         $this->redirect('this');
       }
+
       $values = $form->getValues('array');
+
       try {
         $this->mailTemplates->saveCancelled(
           (string) $values['subject'],
           (string) $values['body'],
           (bool) $values['show_logo'],
+          $this->editorLocale(),
         );
       } catch (InvalidArgumentException $error) {
         $form->addError($error->getMessage());
         return;
       }
+
       $this->flashMessage('Šablóna zrušenia rezervácie bola uložená.', 'success');
       $this->redirect('this');
     };
@@ -238,28 +263,35 @@ final class PaymentSettingsPresenter extends BasePresenter
    */
   protected function createComponentPaidTemplateForm(): Form
   {
-    $form = $this->mailForms->createTemplate($this->mailTemplates->paid());
+    $form = $this->mailForms->createTemplate($this->mailTemplates->paid($this->editorLocale()));
+    
     $form->onSuccess[] = function (Form $form): void {
       $restore = $form->getComponent('restore');
+
       if ($restore instanceof \Nette\Forms\Controls\SubmitButton && $restore->isSubmittedBy()) {
-        $this->mailTemplates->resetPaid();
+        $this->mailTemplates->resetPaid($this->editorLocale());
         $this->flashMessage('Predvolená šablóna potvrdenia úhrady bola obnovená.', 'success');
         $this->redirect('this');
       }
+
       $values = $form->getValues('array');
+
       try {
         $this->mailTemplates->savePaid(
           (string) $values['subject'],
           (string) $values['body'],
           (bool) $values['show_logo'],
+          $this->editorLocale(),
         );
       } catch (InvalidArgumentException $error) {
         $form->addError($error->getMessage());
         return;
       }
+
       $this->flashMessage('Šablóna potvrdenia úhrady bola uložená.', 'success');
       $this->redirect('this');
     };
+
     return $form;
   }
 
@@ -268,25 +300,30 @@ final class PaymentSettingsPresenter extends BasePresenter
    */
   protected function createComponentConfirmedTemplateForm(): Form
   {
-    $form = $this->mailForms->createTemplate($this->mailTemplates->confirmed());
+    $form = $this->mailForms->createTemplate($this->mailTemplates->confirmed($this->editorLocale()));
     $form->onSuccess[] = function (Form $form): void {
       $restore = $form->getComponent('restore');
+
       if ($restore instanceof \Nette\Forms\Controls\SubmitButton && $restore->isSubmittedBy()) {
-        $this->mailTemplates->resetConfirmed();
+        $this->mailTemplates->resetConfirmed($this->editorLocale());
         $this->flashMessage('Predvolená šablóna potvrdenia bola obnovená.', 'success');
         $this->redirect('this');
       }
+
       $values = $form->getValues('array');
+      
       try {
         $this->mailTemplates->saveConfirmed(
           (string) $values['subject'],
           (string) $values['body'],
           (bool) $values['show_logo'],
+          $this->editorLocale(),
         );
       } catch (InvalidArgumentException $error) {
         $form->addError($error->getMessage());
         return;
       }
+
       $this->flashMessage('Šablóna potvrdenia rezervácie bola uložená.', 'success');
       $this->redirect('this');
     };
@@ -298,25 +335,29 @@ final class PaymentSettingsPresenter extends BasePresenter
    */
   protected function createComponentReceivedTemplateForm(): Form
   {
-    $form = $this->mailForms->createTemplate($this->mailTemplates->received());
+    $form = $this->mailForms->createTemplate($this->mailTemplates->received($this->editorLocale()));
     $form->onSuccess[] = function (Form $form): void {
       $restore = $form->getComponent('restore');
+      
       if ($restore instanceof \Nette\Forms\Controls\SubmitButton && $restore->isSubmittedBy()) {
-        $this->mailTemplates->resetReceived();
+        $this->mailTemplates->resetReceived($this->editorLocale());
         $this->flashMessage('Predvolena sablona bola obnovena.', 'success');
         $this->redirect('this');
       }
+
       $values = $form->getValues('array');
       try {
         $this->mailTemplates->saveReceived(
           (string) $values['subject'],
           (string) $values['body'],
           (bool) $values['show_logo'],
+          $this->editorLocale(),
         );
       } catch (InvalidArgumentException $error) {
         $form->addError($error->getMessage());
         return;
       }
+
       $this->flashMessage('Sablona bola ulozena.', 'success');
       $this->redirect('this');
     };
@@ -334,12 +375,15 @@ final class PaymentSettingsPresenter extends BasePresenter
     $form = $this->forms->createEmailTemplate($template);
     $form->onSuccess[] = function (Form $form): void {
       $restore = $form->getComponent('restore');
+      
       if ($restore instanceof \Nette\Forms\Controls\SubmitButton && $restore->isSubmittedBy()) {
         $this->payments->resetEmailTemplate();
         $this->flashMessage('Predvolená e-mailová šablóna bola obnovená.', 'success');
         $this->redirect('this');
       }
+
       $values = $form->getValues('array');
+      
       try {
         $this->payments->saveEmailTemplate(
           (string) $values['subject'],
@@ -350,6 +394,7 @@ final class PaymentSettingsPresenter extends BasePresenter
         $form->addError($error->getMessage());
         return;
       }
+
       $this->flashMessage('E-mailová šablóna bola uložená.', 'success');
       $this->redirect('this');
     };
@@ -366,6 +411,7 @@ final class PaymentSettingsPresenter extends BasePresenter
     $form = $this->forms->createSettings($this->payments->settings());
     $form->onSuccess[] = function (Form $form): void {
       $values = $form->getValues('array');
+
       try {
         $this->payments->saveSettings(
           (string) $values['iban'],
@@ -376,6 +422,7 @@ final class PaymentSettingsPresenter extends BasePresenter
         $form->addError($error->getMessage());
         return;
       }
+      
       $this->flashMessage('Platobné údaje boli uložené.', 'success');
       $this->redirect('this');
     };
