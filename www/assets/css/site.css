@@ -18,9 +18,9 @@
   --text-sm: 0.875rem;
   --text-base: 1.0625rem;
   --text-lg: 1.25rem;
-  --text-xl: clamp(1.5rem, 2.5vw, 2rem);
-  --text-h2: clamp(2rem, 3.5vw, 3.3rem);
-  --text-h1: clamp(2.85rem, 6vw, 5.5rem);
+  --text-xl: clamp(1.35rem, 1.9vw, 1.7rem);
+  --text-h2: clamp(1.65rem, 2.6vw, 2.5rem);
+  --text-h1: clamp(2.25rem, 4.4vw, 4.2rem);
   --leading-body: 1.65;
   --leading-heading: 1.12;
 
@@ -102,8 +102,19 @@ a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px soli
 .hero-content { position: relative; z-index: 2; padding-block: clamp(var(--s7), 10vw, 9rem); }
 .hero-content > * { max-width: 46rem; }
 .eyebrow { margin: 0; color: var(--hero-highlight); font-size: var(--text-xs); font-weight: 800; line-height: 1.5; letter-spacing: .18em; text-transform: uppercase; }
-.hero h1 { max-width: 14ch; margin: var(--s4) 0 var(--s5); font-family: var(--font-sans); font-size: clamp(3.05rem, 6.65vw, 6.15rem); font-weight: 700; line-height: 1.08; letter-spacing: -.067em; text-wrap: balance; }
-.hero-lead { max-width: 60ch; margin: 0 0 var(--s5); color: #efece1; font-size: clamp(1rem, 1.3vw, 1.15rem); font-weight: 400; line-height: 1.76; }
+
+.hero h1 { 
+  max-width: 14ch; 
+  margin: var(--s4) 0 var(--s5); 
+  font-family: var(--font-sans); 
+  font-size: clamp(2.65rem, 5.6vw, 5.2rem);
+  font-weight: 700; 
+  line-height: 1.08; 
+  letter-spacing: -.067em; 
+  text-wrap: balance; 
+}
+
+  .hero-lead { max-width: 60ch; margin: 0 0 var(--s5); color: #efece1; font-size: clamp(1rem, 1.3vw, 1.15rem); font-weight: 400; line-height: 1.76; }
 .hero-note { margin: var(--s4) 0 0; color: #e3e7da; font-size: var(--text-xs); opacity: .78; }
 .hero-art { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .21; }
 .art-sun { position: absolute; right: 11%; top: 12%; width: clamp(10rem, 19vw, 16rem); aspect-ratio: 1; border-radius: 50%; background: #eedfc1; }
@@ -209,6 +220,7 @@ a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px soli
   .mobile-nav nav a { padding: var(--s3) var(--s4); border-radius: var(--s2); color: var(--deep); font-size: var(--text-sm); font-weight: 700; text-decoration: none; }
   .mobile-nav nav a:hover { background: var(--cream); }
 }
+
 @media (max-width: 760px) {
   .site-header { gap: var(--s2); min-height: 5rem; padding-inline: var(--s4); }
   .brand { gap: var(--s2); font-size: .88rem; }
@@ -218,7 +230,12 @@ a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px soli
   .desktop-book { display: none; }
   .hero { min-height: 36rem; }
   .hero-content { padding-block: var(--s7); }
-  .hero h1 { max-width: 13ch; font-size: clamp(2.85rem, 11vw, 4.6rem); }
+  
+  .hero h1 { 
+    max-width: 13ch; 
+    font-size: clamp(2.45rem, 9vw, 4rem); 
+  }
+  
   .hero-art { opacity: .13; }
   .intro-strip .container { justify-content: center; gap: var(--s2); text-align: center; }
   .intro-strip .container span { width: 100%; }
@@ -231,13 +248,14 @@ a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px soli
   .back-link { margin-bottom: var(--s5); }
   .site-footer { padding-inline: var(--s4); }
 }
+
 @media (max-width: 480px) {
   .container { width: calc(100% - 2rem); }
   .brand img { width: 2.45rem; height: 2.45rem; }
   .brand { font-size: .8rem; }
   .brand small { font-size: .65rem; }
   .language-switch { font-size: .7rem; }
-  .hero h1 { font-size: clamp(2.6rem, 11.5vw, 3.6rem); }
+  .hero h1 { font-size: clamp(2.2rem, 9.5vw, 3.15rem); }
   .hero-lead { font-size: 1rem; }
   .page-preview { grid-template-columns: 1fr; gap: var(--s3); }
   .page-preview a { min-height: 5.4rem; }
