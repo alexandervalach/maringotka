@@ -44,7 +44,7 @@ Assert::same(['wellness', 'breakfast', 'romance', 'frizzante', 'canvas_bag'], ar
 Assert::same([3, 3, 1, 2, 1], array_column($extras, 'quantity'));
 
 $mailLines = bookingMailQuoteLines($storedJson, (string) $quote['total_cents']);
-Assert::true(in_array('Spolu: 525,00 €', $mailLines, true));
+Assert::true(in_array('| **Spolu** | | **525,00 €** |', $mailLines, true));
 Assert::true(count($mailLines) > 5);
 
 $row = [

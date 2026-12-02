@@ -121,9 +121,7 @@ function bookingMailQuoteLines(mixed $storedQuote, mixed $storedTotal, string $l
     'canvas_bag' => 'Plátená taška',
   ];
   
-  $lines = [$locale === 'en'
-    ? 'Price breakdown (estimate at the time of request):'
-    : 'Cenový rozpis (orientačná cena pri odoslaní žiadosti):'];
+  $rows = [];
   $sum = 0;
 
   foreach ($quote['items'] as $item) {
@@ -136,9 +134,10 @@ function bookingMailQuoteLines(mixed $storedQuote, mixed $storedTotal, string $l
       || $item['quantity'] * $item['unit_price_cents'] !== $item['total_cents']) {
       throw new RuntimeException('Invalid booking quote line item.');
     }
+
     $sum += $item['total_cents'];
-    $lines[] = sprintf(
-      '- %s: %d × %s = %s',
+    $rows[] = sprintf(
+      '| %s | %d × %s | %s |',
       $labels[$item['code']],
       $item['quantity'],
       bookingMailEuros($item['unit_price_cents'], $locale),
@@ -150,11 +149,19 @@ function bookingMailQuoteLines(mixed $storedQuote, mixed $storedTotal, string $l
     throw new RuntimeException('Booking quote total does not match its items.');
   }
 
-  $lines[] = ($locale === 'en' ? 'Total: ' : 'Spolu: ') . bookingMailEuros((int) $storedTotal, $locale);
-  $lines[] = $locale === 'en'
-    ? 'A request does not yet confirm your reservation or payment.'
-    : 'Žiadosť ešte neznamená potvrdenie rezervácie ani vykonanie platby.';
-  return $lines;
+  $file = dirname(__DIR__) . '/app/Components/Mail/booking-quote.' . ($locale === 'en' ? 'en' : 'sk') . '.md';
+  $markdown = file_get_contents($file);
+
+  if ($markdown === false) {
+    throw new RuntimeException('Missing booking quote Markdown template.');
+  }
+
+  $rendered = strtr(rtrim($markdown, "\r\n"), [
+    '{{items}}' => implode("\n", $rows),
+    '{{total}}' => bookingMailEuros((int) $storedTotal, $locale),
+  ]);
+
+  return explode("\n", $rendered);
 }
 
 /**
