@@ -7,6 +7,7 @@ namespace App\Presenters;
 use App\Infrastructure\Admin\AdminCredentials;
 use App\Infrastructure\Admin\AdminLoginLimiter;
 use App\Infrastructure\Admin\AdminRememberToken;
+use App\Infrastructure\Admin\AdminDeepLink;
 use App\Infrastructure\Database\ConnectionFactory;
 use App\Components\PendingBookingsControl;
 use App\Components\UpcomingArrivalsControl;
@@ -22,7 +23,7 @@ final class AdminPresenter extends Presenter
   public function __construct(
     private readonly ConnectionFactory $connectionFactory,
     private readonly Session $session,
-    private readonly AdminRememberToken $rememberToken
+    private readonly AdminRememberToken $rememberToken,
   ) {
     parent::__construct();
   }
@@ -46,18 +47,23 @@ final class AdminPresenter extends Presenter
 
   public function actionLogin(): void
   {
+    $returnTo = AdminDeepLink::returnTo($this->getParameter('returnTo'));
     if ($this->isLoggedIn()) {
+      if ($returnTo !== null) {
+        $this->redirectUrl($returnTo);
+      }
       $this->redirect('default');
+    }
+    if ($returnTo !== null && $this->getHttpRequest()->isMethod('GET')) {
+      /** @var Form $form */
+      $form = $this->getComponent('loginForm');
+      $form->setDefaults(['returnTo' => $returnTo]);
     }
   }
 
   private function isLoggedIn(): bool
   {
-    return $this->rememberToken->authenticated(
-      $this->getHttpRequest(),
-      $this->getHttpResponse(),
-      $this->session,
-    );
+    return $this->rememberToken->authenticated($this->getHttpRequest(), $this->getHttpResponse(), $this->session);
   }
 
   protected function createComponentLoginForm(): Form
@@ -70,6 +76,7 @@ final class AdminPresenter extends Presenter
     $form->addPassword('password', 'Heslo')
         ->setRequired('Zadajte heslo.')
         ->setHtmlAttribute('autocomplete', 'current-password');
+    $form->addHidden('returnTo');
     $form->addSubmit('submit', 'Prihlásiť sa');
     $form->addProtection('Platnosť formulára vypršala. Obnovte stránku.');
 
@@ -83,28 +90,30 @@ final class AdminPresenter extends Presenter
         $limiter = new AdminLoginLimiter($pdo);
 
         if ($limiter->isBlocked($ipAddress)) {
-          $form->addError('Prihlásenie sa nepodarilo. Skúste to neskôr.');
-          return;
+            $form->addError('Prihlásenie sa nepodarilo. Skúste to neskôr.');
+            return;
         }
 
         $credentials = new AdminCredentials($pdo);
+
         if (!$credentials->verify($username, $password)) {
-          $limiter->recordFailure($ipAddress);
-          $form->addError('Nesprávne prihlasovacie údaje alebo dočasné obmedzenie prihlásenia.');
-          return;
+            $limiter->recordFailure($ipAddress);
+            $form->addError('Nesprávne prihlasovacie údaje alebo dočasné obmedzenie prihlásenia.');
+            return;
         }
 
         $limiter->clear($ipAddress);
-
-        $this->rememberToken->issue(
-          $this->getHttpRequest(),
-          $this->getHttpResponse(),
-        );
-
+        $this->rememberToken->issue($this->getHttpRequest(), $this->getHttpResponse());
         $this->session->regenerateId();
         $section = $this->session->getSection(self::SECTION);
         $section->set('authenticated', true);
         $section->setExpiration('30 minutes');
+        $returnTo = AdminDeepLink::returnTo($values['returnTo'] ?? null);
+
+        if ($returnTo !== null) {
+          $this->redirectUrl($returnTo);
+        }
+
         $this->redirect('default');
     };
 
@@ -117,12 +126,7 @@ final class AdminPresenter extends Presenter
     $form->addSubmit('submit', 'Odhlásiť sa');
     $form->addProtection('Platnosť formulára vypršala. Obnovte stránku.');
     $form->onSuccess[] = function (): void {
-      $this->rememberToken->revoke(
-        $this->getHttpRequest(),
-        $this->getHttpResponse(),
-        $this->session,
-      );
-
+      $this->rememberToken->revoke($this->getHttpRequest(), $this->getHttpResponse(), $this->session);
       $this->session->regenerateId();
       $this->redirect('login');
     };

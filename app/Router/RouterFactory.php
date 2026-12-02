@@ -20,11 +20,12 @@ final class RouterFactory
     $router->addRoute('admin/voucher-mail-templates/<event ordered|paid>/<locale sk|en>', [
       'presenter' => 'VoucherMailTemplate', 'action' => 'edit',
     ]);
-    
+
     $router->addRoute('admin/voucher-mail-templates', [
       'presenter' => 'VoucherMailTemplate', 'action' => 'default',
     ]);
 
+    $router->addRoute('admin/voucher-orders/<id \d+>', ['presenter' => 'VoucherOrder', 'action' => 'detail']);
     $router->addRoute('admin/voucher-campaigns/issued/<id \d+>/pdf', ['presenter' => 'VoucherCampaign', 'action' => 'download']);
     $router->addRoute('admin/voucher-campaigns/<id \d+>/issue', ['presenter' => 'VoucherCampaign', 'action' => 'issue']);
     $router->addRoute('admin/voucher-campaigns/new', ['presenter' => 'VoucherCampaign', 'action' => 'edit']);
@@ -34,6 +35,7 @@ final class RouterFactory
     $router->addRoute('admin/gallery', ['presenter' => 'Gallery', 'action' => 'manage']);
     $router->addRoute('admin/bookings/<id \d+>', ['presenter' => 'BookingManagement', 'action' => 'edit']);
     $router->addRoute('admin/bookings', ['presenter' => 'BookingManagement', 'action' => 'default']);
+    $router->addRoute('admin/booking-blackouts', ['presenter' => 'BookingBlackout', 'action' => 'default']);
     $router->addRoute('admin/payment-settings', 'PaymentSettings:default');
     $router->addRoute('admin/mail-templates/payment', 'PaymentSettings:paymentEmail');
     $router->addRoute('admin/mail-templates/confirmed', 'PaymentSettings:confirmed');
@@ -47,24 +49,31 @@ final class RouterFactory
     $router->addRoute('admin/mail-templates/received', 'PaymentSettings:received');
     $router->addRoute('admin/mail-templates', 'PaymentSettings:received');
     
-    $router->addRoute('admin/booking-calendar', 'BookingCalendar:default');
-    $router->addRoute('admin/booking-overview', 'BookingOverview:default');
-    $router->addRoute('admin/booking-blackouts', 'BookingBlackout:default');
+    $router->addRoute('admin/booking-calendar', [
+      'presenter' => 'BookingCalendar',
+      'action' => 'default',
+    ]);
+    
+    $router->addRoute('admin/booking-overview', [
+      'presenter' => 'BookingOverview',
+      'action' => 'default',
+    ]);
 
     $router->addRoute('admin', ['presenter' => 'Admin', 'action' => 'default']);
-    
+
+    // Voucher order URLs precede the general localized public routes.
     $router->addRoute('darcekovy-poukaz/objednat/<id \d+>', [
       'presenter' => 'Voucher', 'action' => 'order', 'locale' => 'sk',
     ]);
-    
+
     $router->addRoute('en/gift-voucher/order/<id \d+>', [
       'presenter' => 'Voucher', 'action' => 'order', 'locale' => 'en',
     ]);
-    
+
     $router->addRoute('darcekovy-poukaz/objednavka/<reference [A-F0-9]{24}>', [
       'presenter' => 'Voucher', 'action' => 'ordered', 'locale' => 'sk',
     ]);
-    
+
     $router->addRoute('en/gift-voucher/ordered/<reference [A-F0-9]{24}>', [
       'presenter' => 'Voucher', 'action' => 'ordered', 'locale' => 'en',
     ]);

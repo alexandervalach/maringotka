@@ -77,10 +77,13 @@ final class GiftVoucherOrderRepository
         'price_cents' => $document['price_cents'],
         'status' => 'pending',
       ]);
-      $this->database->table('gift_voucher_mail_outbox')->insert([
-        'order_id' => (int) $order['id'],
-        'event_type' => 'ordered',
-      ]);
+      foreach (['guest', 'admin'] as $recipientType) {
+        $this->database->table('gift_voucher_mail_outbox')->insert([
+          'order_id' => (int) $order['id'],
+          'event_type' => 'ordered',
+          'recipient_type' => $recipientType,
+        ]);
+      }
 
       $connection->commit();
 
@@ -109,6 +112,16 @@ final class GiftVoucherOrderRepository
       'reference' => (string) $order['reference'],
       'status' => (string) $order['status'],
     ];
+  }
+
+  /** @return array<string,mixed>|null Administrator-only order detail. */
+  public function find(int $id): ?array
+  {
+    if ($id < 1) {
+      return null;
+    }
+    $row = $this->database->table('gift_voucher_orders')->get($id);
+    return $row === null ? null : $row->toArray();
   }
 
   /**
@@ -231,9 +244,14 @@ final class GiftVoucherOrderRepository
         $orderId,
       );
       $this->database->query(
-        'INSERT INTO gift_voucher_mail_outbox (order_id, event_type) VALUES (?, ?) ON CONFLICT DO NOTHING',
+        'INSERT INTO gift_voucher_mail_outbox (order_id, event_type, recipient_type)'
+        . ' VALUES (?, ?, ?), (?, ?, ?) ON CONFLICT (order_id, event_type, recipient_type) DO NOTHING',
         $orderId,
         'paid',
+        'guest',
+        $orderId,
+        'paid',
+        'admin',
       );
       $connection->commit();
     } catch (\Throwable $error) {

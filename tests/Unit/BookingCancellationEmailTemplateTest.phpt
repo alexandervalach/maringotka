@@ -56,4 +56,7 @@ $booking['recipient_type'] = 'admin';
 $adminMessage = bookingMailContent($booking, 'kontakt@example.test');
 Assert::notContains('**', $adminMessage['body']);
 Assert::contains('Hosť:', $adminMessage['body']);
-Assert::false(isset($adminMessage['html']));
+Assert::true(isset($adminMessage['html']));
+Assert::contains('Zobraziť rezerváciu', $adminMessage['html']);
+Assert::contains('/admin/bookings/42', $adminMessage['html']);
+Assert::true($adminMessage['show_logo']);

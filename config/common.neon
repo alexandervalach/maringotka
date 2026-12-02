@@ -1,7 +1,7 @@
 application:
   mapping:
     *: App\Presenters\*Presenter
-
+    
 services:
   router: App\Router\RouterFactory::createRouter
   - App\Presenters\HomepagePresenter
@@ -19,6 +19,7 @@ services:
   - App\Model\PricingRepository
   - App\Forms\PricingFormFactory
   - App\Presenters\VoucherCampaignPresenter
+  - App\Presenters\VoucherOrderPresenter
   - App\Presenters\VoucherMailTemplatePresenter
   - App\Model\VoucherMailTemplateRepository
   - App\Model\VoucherCampaignRepository

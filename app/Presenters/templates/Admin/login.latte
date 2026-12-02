@@ -43,6 +43,7 @@
     <h1>Prihlásenie</h1>
 
     {form loginForm, class: "auth-form"}
+        {input returnTo}
         <ul class="errors" n:ifcontent role="alert">
             <li n:foreach="$form->getOwnErrors() as $error">{$error}</li>
         </ul>

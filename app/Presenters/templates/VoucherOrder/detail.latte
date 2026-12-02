@@ -1,0 +1,47 @@
+{layout '../@admin.latte'}
+
+{block pageTitle}Objednávka darčekového poukazu{/block}
+
+{block content}
+<main id="main" class="container inner-page cms-editor">
+  <nav aria-label="Administrácia">
+    <a class="back-link" href="/admin/voucher-campaigns/{$order['campaign_id']}">← Kampaň poukazu</a>
+  </nav>
+
+  <section class="info-card">
+    <h1>Objednávka darčekového poukazu</h1>
+    {include '../_adminFlashes.latte'}
+
+    <p><strong>Referencia:</strong> <code>{$order['reference']}</code></p>
+    <p><strong>Zákazník:</strong> {$order['customer_name']}</p>
+    <p><strong>E-mail:</strong> <a href="mailto:{$order['customer_email']}">{$order['customer_email']}</a></p>
+    <p><strong>Jazyk objednávky:</strong> {$order['locale'] === 'en' ? 'Angličtina' : 'Slovenčina'}</p>
+    <p><strong>Typ poukazu:</strong> {$snapshot['campaign_name'] ?? '—'}</p>
+    <p><strong>Počet nocí:</strong> {$snapshot['nights'] ?? '—'}</p>
+    <p><strong>Wellness v cene:</strong> {if ($snapshot['includes_wellness'] ?? false)}Áno{else}Nie{/if}</p>
+    <p><strong>Víno v cene:</strong> {if ($snapshot['includes_wine'] ?? false)}Áno{else}Nie{/if}</p>
+    <p><strong>Cena:</strong> {=number_format((int) $order['price_cents'] / 100, 2, ',', ' ')} €</p>
+    <p><strong>Variabilný symbol:</strong> {=\App\Model\GiftVoucherOrderRepository::variableSymbol((int) $order['id'])}</p>
+    <p><strong>Stav:</strong>
+      {if $order['status'] === 'pending'}Čaká na úhradu
+      {elseif $order['status'] === 'paid'}Zaplatená
+      {else}Zrušená{/if}
+    </p>
+    <p><strong>Vytvorená:</strong> {$order['created_at']|date:'d.m.Y H:i'}</p>
+    {if $order['paid_at'] !== null}
+      <p><strong>Uhradená:</strong> {$order['paid_at']|date:'d.m.Y H:i'}</p>
+    {/if}
+
+    {if $order['status'] === 'pending'}
+      <div class="cms-form">
+        {form confirmPaymentForm}
+          {input confirm}
+        {/form}
+      </div>
+    {/if}
+    {if $order['status'] === 'paid' && $order['voucher_id'] !== null}
+      <p><a class="button" href="/admin/voucher-campaigns/issued/{$order['voucher_id']}/pdf">Stiahnuť vydaný poukaz (PDF)</a></p>
+    {/if}
+  </section>
+</main>
+{/block}

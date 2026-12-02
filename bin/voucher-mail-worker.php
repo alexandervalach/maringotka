@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Components\Mail\VoucherOrderEmailTemplate;
+use App\Components\Mail\AdminNotificationEmailTemplate;
 use App\Components\Voucher\VoucherPdf;
 use App\Infrastructure\Database\ConnectionFactory;
 use App\Model\GiftVoucherOrderRepository;
@@ -48,9 +49,9 @@ function voucherDrain(PDO $pdo, SmtpMailer $mailer, string $from, int $limit = 2
 
     try {
       $stmt = $pdo->query(<<<'SQL'
-SELECT m.id, m.order_id, m.event_type,
+SELECT m.id, m.order_id, m.event_type, m.recipient_type,
        o.reference, o.customer_name, o.customer_email, o.locale,
-       o.status, o.price_cents, o.document, o.voucher_id
+       o.status, o.price_cents, o.document, o.voucher_id, o.created_at
 FROM gift_voucher_mail_outbox m
 JOIN gift_voucher_orders o ON o.id = m.order_id
 WHERE m.sent_at IS NULL AND m.next_attempt_at <= now() AND m.attempts < 10
@@ -65,7 +66,8 @@ SQL);
       }
 
       // A payment request becomes obsolete when payment was verified before dispatch.
-      if ($event['event_type'] === 'ordered' && $event['status'] !== 'pending') {
+      if ($event['event_type'] === 'ordered' && $event['status'] !== 'pending'
+        && $event['recipient_type'] === 'guest') {
         $skip = $pdo->prepare(
           'UPDATE gift_voucher_mail_outbox SET sent_at = now() WHERE id = ? AND sent_at IS NULL',
         );
@@ -74,65 +76,80 @@ SQL);
         continue;
       }
 
-      // Read immutable order values; do not recalculate current campaign prices.
-      $snapshot = json_decode((string) $event['document'], true, 512, JSON_THROW_ON_ERROR);
-
-      if (!is_array($snapshot)) {
-        throw new RuntimeException('Invalid voucher order snapshot.');
-      }
-
-      $vars = [
-        'customer_name' => (string) $event['customer_name'],
-        'campaign_name' => (string) (($event['locale'] === 'en' && !empty($snapshot['campaign_name_en']))
-          ? $snapshot['campaign_name_en'] : ($snapshot['campaign_name'] ?? '')),
-        'reference' => (string) $event['reference'],
-        'amount' => number_format((int) $event['price_cents'] / 100, 2, ',', ' ') . ' EUR',
-      ];
-
-      if ($event['event_type'] === 'ordered') {
-        $bank = $pdo->query('SELECT iban, account_holder FROM booking_payment_settings WHERE id = 1')->fetch(PDO::FETCH_ASSOC);
-
-        if (!is_array($bank) || empty($bank['iban']) || empty($bank['account_holder'])) {
-          throw new RuntimeException('Voucher bank account is not configured.');
-        }
-
-        $vars['iban'] = (string) $bank['iban'];
-        $vars['recipient'] = (string) $bank['account_holder'];
-        $vars['variable_symbol'] = GiftVoucherOrderRepository::variableSymbol((int) $event['order_id']);
-      } elseif ($event['event_type'] === 'paid') {
-        if ($event['status'] !== 'paid' || $event['voucher_id'] === null) {
-          throw new RuntimeException('Voucher order is not paid or has no issued voucher.');
-        }
+      if ($event['recipient_type'] === 'admin') {
+        $content = AdminNotificationEmailTemplate::voucher($event);
+        $message = new Message();
+        $message->setFrom($from)
+          ->addTo(voucherEnv('BOOKING_ADMIN_EMAIL'))
+          ->setSubject($content['subject'])
+          ->setBody($content['body']);
+        $logoPath = dirname(__DIR__) . '/www/assets/images/logo.png';
+        $message->setHtmlBody(
+          PaymentEmailTemplate::htmlDocument($content['html'], true, is_file($logoPath)),
+          dirname($logoPath),
+        );
       } else {
-        throw new RuntimeException('Unknown voucher mail event.');
-      }
+        // Read immutable order values; do not recalculate current campaign prices.
+        $snapshot = json_decode((string) $event['document'], true, 512, JSON_THROW_ON_ERROR);
 
-      $currentTemplate = $storedTemplates->get((string) $event['event_type'],
-        $event['locale'] === 'en' ? 'en' : 'sk');
-      $content = $templates->render((string) $event['event_type'], (string) $event['locale'], $vars, $currentTemplate);
-      $message = new Message();
-      $message->setFrom($from)
-        ->addTo((string) $event['customer_email'])
-        ->setSubject($content['subject'])
-        ->setBody(PaymentEmailTemplate::plainText($content['body']));
-
-      $logoPath = dirname(__DIR__) . '/www/assets/images/logo.png';
-      $message->setHtmlBody(
-        PaymentEmailTemplate::htmlDocument(
-          PaymentEmailTemplate::renderMarkdown($content['body']),
-          $currentTemplate['show_logo'], is_file($logoPath),
-        ),
-        dirname($logoPath),
-      );
-
-      if ($event['event_type'] === 'paid') {
-        $record = $vouchers->find((int) $event['voucher_id']);
-
-        if ($record === null || !is_array($record['document'])) {
-          throw new RuntimeException('Issued voucher not found.');
+        if (!is_array($snapshot)) {
+          throw new RuntimeException('Invalid voucher order snapshot.');
         }
 
-        $message->addAttachment('darcekovy-poukaz.pdf', $pdf->render($record['document']), 'application/pdf');
+        $vars = [
+          'customer_name' => (string) $event['customer_name'],
+          'campaign_name' => (string) (($event['locale'] === 'en' && !empty($snapshot['campaign_name_en']))
+            ? $snapshot['campaign_name_en'] : ($snapshot['campaign_name'] ?? '')),
+          'reference' => (string) $event['reference'],
+          'amount' => number_format((int) $event['price_cents'] / 100, 2, ',', ' ') . ' EUR',
+        ];
+
+        if ($event['event_type'] === 'ordered') {
+          $bank = $pdo->query('SELECT iban, account_holder FROM booking_payment_settings WHERE id = 1')->fetch(PDO::FETCH_ASSOC);
+
+          if (!is_array($bank) || empty($bank['iban']) || empty($bank['account_holder'])) {
+            throw new RuntimeException('Voucher bank account is not configured.');
+          }
+
+          $vars['iban'] = (string) $bank['iban'];
+          $vars['recipient'] = (string) $bank['account_holder'];
+          $vars['variable_symbol'] = GiftVoucherOrderRepository::variableSymbol((int) $event['order_id']);
+        } elseif ($event['event_type'] === 'paid') {
+          if ($event['status'] !== 'paid' || $event['voucher_id'] === null) {
+            throw new RuntimeException('Voucher order is not paid or has no issued voucher.');
+          }
+        } else {
+          throw new RuntimeException('Unknown voucher mail event.');
+        }
+
+        $currentTemplate = $storedTemplates->get((string) $event['event_type'],
+          $event['locale'] === 'en' ? 'en' : 'sk');
+        $content = $templates->render((string) $event['event_type'], (string) $event['locale'], $vars, $currentTemplate);
+        $message = new Message();
+        $message->setFrom($from)
+          ->addTo((string) $event['customer_email'])
+          ->setSubject($content['subject'])
+          ->setBody(PaymentEmailTemplate::plainText($content['body']));
+
+        $logoPath = dirname(__DIR__) . '/www/assets/images/logo.png';
+        $message->setHtmlBody(
+          PaymentEmailTemplate::htmlDocument(
+            PaymentEmailTemplate::renderMarkdown($content['body']),
+            $currentTemplate['show_logo'], is_file($logoPath),
+          ),
+          dirname($logoPath),
+        );
+
+        if ($event['event_type'] === 'paid') {
+          $record = $vouchers->find((int) $event['voucher_id']);
+
+          if ($record === null || !is_array($record['document'])) {
+            throw new RuntimeException('Issued voucher not found.');
+          }
+
+          $message->addAttachment('darcekovy-poukaz.pdf', $pdf->render($record['document']), 'application/pdf');
+        }
+
       }
 
       $mailer->send($message);
@@ -149,13 +166,7 @@ SQL);
         throw $error;
       }
 
-      // error_log('Voucher mail failed (' . get_class($error) . ').');
-
-      error_log(
-        'Voucher mail failed (' . get_class($error) . '): '
-        . $error->getMessage()
-      );
-
+      error_log('Voucher mail failed (' . get_class($error) . ').');
       $retry = $pdo->prepare(<<<'SQL'
 UPDATE gift_voucher_mail_outbox
 SET attempts = attempts + 1,

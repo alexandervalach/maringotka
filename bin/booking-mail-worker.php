@@ -7,6 +7,7 @@ use Nette\Mail\SmtpMailer;
 use App\Model\SmtpTransportFactory;
 use App\Helpers\BookingRequestEmailTemplate;
 use App\Components\Mail\BookingConfirmationEmailTemplate;
+use App\Components\Mail\AdminNotificationEmailTemplate;
 use App\Components\Mail\BookingPaymentReceivedEmailTemplate;
 use App\Components\Mail\BookingCancellationEmailTemplate;
 use App\Components\Mail\BookingMailEnglishDefaults;
@@ -29,7 +30,7 @@ require __DIR__ . '/../vendor/autoload.php';
 function bookingMailEnv(string $name): string
 {
   $value = getenv($name);
-  
+
   if (!is_string($value) || $value === '') {
     throw new RuntimeException(sprintf('Missing environment variable: %s', $name));
   }
@@ -94,7 +95,7 @@ function bookingMailQuoteLines(mixed $storedQuote, mixed $storedTotal, string $l
   }
 
   $quote = json_decode($storedQuote, true, 512, JSON_THROW_ON_ERROR);
-  
+
   if (!is_array($quote) || !isset($quote['items']) || !is_array($quote['items'])
     || !isset($quote['total_cents']) || !is_int($quote['total_cents'])
     || !is_numeric($storedTotal) || (string) (int) $storedTotal !== (string) $storedTotal
@@ -119,7 +120,7 @@ function bookingMailQuoteLines(mixed $storedQuote, mixed $storedTotal, string $l
     'frizzante' => 'Tokajské Frizzante',
     'canvas_bag' => 'Plátená taška',
   ];
-
+  
   $lines = [$locale === 'en'
     ? 'Price breakdown (estimate at the time of request):'
     : 'Cenový rozpis (orientačná cena pri odoslaní žiadosti):'];
@@ -185,6 +186,13 @@ function bookingMailContent(
   $admin = $row['recipient_type'] === 'admin';
   $locale = !$admin && ($row['locale'] ?? 'sk') === 'en' ? 'en' : 'sk';
 
+  if ($admin) {
+    return AdminNotificationEmailTemplate::booking(
+      $row,
+      bookingMailQuoteLines($row['price_quote'] ?? null, $row['price_total_cents'] ?? null, 'sk'),
+    );
+  }
+
   if (!$admin && $event === 'received') {
     $rendered = BookingRequestEmailTemplate::content(
       $row,
@@ -197,13 +205,13 @@ function bookingMailContent(
 
   if (!$admin && $event === 'confirmed') {
     $quoteLines = bookingMailQuoteLines($row['price_quote'] ?? null, $row['price_total_cents'] ?? null, $locale);
-    
+
     // The common quote builder adds a warning intended only for pending requests.
     if ($quoteLines !== [] && (str_starts_with($quoteLines[count($quoteLines) - 1], 'Žiadosť ešte neznamená')
       || str_starts_with($quoteLines[count($quoteLines) - 1], 'A request does not yet'))) {
       array_pop($quoteLines);
     }
-    
+
     return BookingConfirmationEmailTemplate::content(
       $row,
       $quoteLines,
@@ -231,17 +239,17 @@ function bookingMailContent(
 
   if (!$admin && $locale === 'en' && $event === 'rejected') {
     $reason = trim((string) ($row['decision_reason'] ?? ''));
-    
+
     $lines = [
       'Your reservation request ' . $number . ' has been declined.',
       'Arrival: ' . (new DateTimeImmutable($arrival))->format('d.m.Y'),
       'Departure: ' . (new DateTimeImmutable($departure))->format('d.m.Y'),
     ];
-    
+
     if ($reason !== '') {
       $lines[] = 'Reason: ' . $reason;
     }
-    
+
     $lines[] = 'For further information, contact us at ' . $contactAddress . '.';
     
     return [
@@ -292,7 +300,7 @@ function bookingMailContent(
       $lines[] = 'Telefón prevádzkovateľa: ' . $contactPhone;
     }
   }
-  
+
   foreach (bookingMailQuoteLines($row['price_quote'] ?? null, $row['price_total_cents'] ?? null, $locale) as $quoteLine) {
     $lines[] = $quoteLine;
   }
@@ -457,7 +465,7 @@ SQL);
         $createdAt = new DateTimeImmutable((string) $event['created_at']);
         $year = (int) $createdAt->setTimezone(new DateTimeZone('Europe/Bratislava'))->format('Y');
         $variableSymbol = BookingPaymentDetails::variableSymbol((int) $event['booking_id'], $year);
-        
+
         $amountCents = $event['price_total_cents'] === null
           ? null
           : (int) $event['price_total_cents'];
@@ -512,8 +520,7 @@ SQL);
         ->addTo($recipient)
         ->setSubject($content['subject'])
         ->setBody($content['body']);
-
-      if (($receivedGuest || $confirmedGuest || $paidGuest || $cancelledGuest) && isset($content['html'], $content['show_logo'])) {
+      if (isset($content['html'], $content['show_logo'])) {
         $logoPath = dirname(__DIR__) . '/www/assets/images/logo.png';
         $message->setHtmlBody(
           PaymentEmailTemplate::htmlDocument($content['html'], $content['show_logo'], is_file($logoPath), 'logo.png', $guestLocale),

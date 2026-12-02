@@ -33,7 +33,7 @@
             <thead><tr><th>Referencia</th><th>Zákazník</th><th>E-mail</th><th>Cena</th><th>Stav</th><th>Vytvorená</th><th>Akcia</th></tr></thead>
             <tbody>
               <tr n:foreach="$voucherOrders as $order">
-                <td><code>{$order['reference']}</code></td>
+                <td><a href="/admin/voucher-orders/{$order['id']}"><code>{$order['reference']}</code></a></td>
                 <td>{$order['customer_name']}</td>
                 <td>{$order['customer_email']}</td>
                 <td>{=number_format((int) $order['price_cents'] / 100, 2, ',', ' ')} €</td>

@@ -66,4 +66,4 @@ Assert::notContains('Žiadosť', $rendered['body']);
 $row['recipient_type'] = 'admin';
 $adminMail = bookingMailContent($row);
 Assert::contains('Žiadosť bola prijatá', $adminMail['subject']);
-Assert::contains('Kontakt: guest@example.test', $adminMail['body']);
+Assert::contains('E-mail: guest@example.test', $adminMail['body']);

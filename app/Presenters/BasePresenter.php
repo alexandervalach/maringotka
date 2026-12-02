@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Presenters;
 
 use App\Infrastructure\Admin\AdminRememberToken;
+use App\Infrastructure\Admin\AdminDeepLink;
 use App\Localization\SupportedLocales;
 use App\Router\PublicRoutes;
 use Contributte\Translation\Translator;
@@ -61,6 +62,12 @@ abstract class BasePresenter extends Presenter
     if (!$this->adminRememberToken->authenticated(
       $this->getHttpRequest(), $this->getHttpResponse(), $this->getSession(),
     )) {
+      $returnTo = AdminDeepLink::returnTo($this->getHttpRequest()->getUrl()->getPath());
+      
+      if ($returnTo !== null) {
+        $this->redirect('Admin:login', ['returnTo' => $returnTo]);
+      }
+      
       $this->redirect('Admin:login');
     }
   }
