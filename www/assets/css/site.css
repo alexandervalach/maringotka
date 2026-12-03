@@ -216,6 +216,15 @@ a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px soli
 .cms-form .legal-confirmation input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin-right: .4rem; accent-color: var(--forest); vertical-align: middle; }
 .cms-form .legal-confirmation p { margin: .35rem 0 .75rem 1.5rem; }
 
+.cms-form .legal-confirmation.required label::after,
+.cms-form .legal-confirmation label.required::after,
+.cms-form .legal-confirmation input[required] + label::after {
+  content: " *";
+  color: #b42318;
+}
+
+.voucher-card .cms-form .legal-confirmation:first-of-type { margin-top: var(--s5); }
+
 .site-footer a[href="#top"] {
   display: grid;
   place-items: center;

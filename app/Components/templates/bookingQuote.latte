@@ -25,7 +25,7 @@
     {elseif $quote === null}
       <p>Táto rezervácia vznikla pred zavedením cenového rozpisu. Objednané služby a pôvodná cena nie sú uložené.</p>
     {else}
-      <p class="booking-quote__intro">Pôvodná orientačná cena pri odoslaní žiadosti · {$quote['nights']} nocí</p>
+      <p class="booking-quote__intro">Cena pri odoslaní žiadosti · {$quote['nights']} nocí</p>
       <div class="booking-quote__scroll">
         <table class="booking-quote__table">
           <thead>
@@ -39,7 +39,7 @@
               <td>{= App\Model\BookingQuoteView::euros($line['total_cents'])}</td>
             </tr>
           </tbody>
-          <tfoot><tr><th scope="row" colspan="3">Celková orientačná cena</th><td><strong>{= App\Model\BookingQuoteView::euros($quote['total_cents'])}</strong></td></tr></tfoot>
+          <tfoot><tr><th scope="row" colspan="3">Celková suma</th><td><strong>{= App\Model\BookingQuoteView::euros($quote['total_cents'])}</strong></td></tr></tfoot>
         </table>
       </div>
     {/if}

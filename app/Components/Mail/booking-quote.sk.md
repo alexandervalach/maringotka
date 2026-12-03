@@ -1,4 +1,4 @@
-Cenový rozpis (orientačná cena pri odoslaní žiadosti):
+Cenový rozpis (cena pri odoslaní žiadosti):
 
 | Položka | Výpočet | Cena |
 | :--- | ---: | ---: |
