@@ -17,7 +17,7 @@ Assert::true(is_subclass_of(VoucherCampaignPresenter::class, BasePresenter::clas
 
 $factory = new VoucherCampaignFormFactory();
 $campaign = $factory->createCampaign();
-foreach (['name', 'price', 'nights', 'validity_months', 'includes_wellness', 'includes_wine', 'is_active', 'save'] as $field) {
+foreach (['name', 'price', 'nights', 'validity_months', 'includes_wellness', 'includes_wine', 'includes_breakfast', 'includes_romance', 'is_active', 'save'] as $field) {
   Assert::true(isset($campaign[$field]));
 }
 
@@ -29,6 +29,8 @@ Assert::same([
   'validity_months' => 6,
   'includes_wellness' => true,
   'includes_wine' => true,
+  'includes_breakfast' => true,
+  'includes_romance' => true,
   'is_active' => false,
 ], array_diff_key(VoucherCampaignRepository::normalize([
   'name' => ' Zimný pobyt ',
@@ -38,6 +40,8 @@ Assert::same([
   'validity_months' => 6,
   'includes_wellness' => true,
   'includes_wine' => true,
+  'includes_breakfast' => true,
+  'includes_romance' => true,
   'is_active' => false,
 ]), ['updated_at' => true]));
 

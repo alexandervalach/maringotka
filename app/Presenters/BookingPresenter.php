@@ -78,7 +78,8 @@ final class BookingPresenter extends BasePresenter
     }
 
     $this->sendJson(['valid' => true, 'nights' => $voucher['nights'],
-      'wellness' => $voucher['wellness'], 'wine' => $voucher['wine'], 'expires' => $voucher['expires']]);
+      'wellness' => $voucher['wellness'], 'wine' => $voucher['wine'],
+      'breakfast' => $voucher['breakfast'], 'romance' => $voucher['romance'], 'expires' => $voucher['expires']]);
   }
 
   /**
@@ -102,7 +103,8 @@ final class BookingPresenter extends BasePresenter
     $this->template->add('minimumNights', $this->pricing->getPrices()['minimum_nights']);
     $this->template->add('bookingPrices', $this->pricing->getPrices());
     $this->template->add('maxNights', BookingPriceCalculator::MAX_NIGHTS);
-
+    // JavaScript receives translated display strings only; dates, prices and
+    // voucher verification remain handled by the existing client/server logic.
     $messageKeys = [
       'weekdays', 'datesSummary', 'voucherSelectArrivalOne', 'voucherSelectArrivalFew',
       'voucherSelectArrivalMany', 'selectionCancelled', 'arrivalUnavailable',
@@ -113,8 +115,9 @@ final class BookingPresenter extends BasePresenter
       'voucherVerified', 'voucherCheckFailed', 'voucherChecking', 'voucherRequired',
       'voucherNotice', 'standardNotice',
     ];
-
+    
     $messages = [];
+
     foreach ($messageKeys as $key) {
       $messages[$key] = (string) $this->translator->translate('messages.booking.js.' . $key);
     }
@@ -200,6 +203,7 @@ final class BookingPresenter extends BasePresenter
         if ($voucherCode !== '') {
           $token = $this->bookings->requestWithVoucher($guestDetails, $voucherCode, (string) $this->getParameter('locale'));
         } else {
+          // The browser total is display-only. Recalculate the ordinary stay server-side.
           $quote = (new BookingPriceCalculator())->calculate($arrival, $departure, $this->pricing->getPrices(), [
             'wellness' => (bool) $values['wellness'],
             'breakfast' => (bool) $values['breakfast'],
@@ -236,9 +240,10 @@ final class BookingPresenter extends BasePresenter
           if (!is_array($item)) {
             continue;
           }
-          
+
           $code = (string) ($item['code'] ?? '');
           $count = (int) ($item['quantity'] ?? 0);
+
           if ($count > 0 && isset($serviceNames[$code])) {
             $services[] = $serviceNames[$code] . ($count > 1 ? ' × ' . $count : '');
           }

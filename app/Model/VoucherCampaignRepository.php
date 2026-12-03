@@ -114,7 +114,7 @@ final class VoucherCampaignRepository
    * Money is stored as integer cents, never floating point.
    *
    * @param array<string, mixed> $values
-   * @return array{name: string, name_en: string, price_cents: int, nights: int, validity_months: int, includes_wellness: bool, includes_wine: bool, is_active: bool, updated_at: \Nette\Database\SqlLiteral}
+   * @return array{name: string, name_en: string, price_cents: int, nights: int, validity_months: int, includes_wellness: bool, includes_wine: bool, includes_breakfast: bool, includes_romance: bool, is_active: bool, updated_at: \Nette\Database\SqlLiteral}
    */
   public static function normalize(array $values): array
   {
@@ -156,6 +156,8 @@ final class VoucherCampaignRepository
       'validity_months' => $months,
       'includes_wellness' => self::isTrue($values['includes_wellness'] ?? false),
       'includes_wine' => self::isTrue($values['includes_wine'] ?? false),
+      'includes_breakfast' => self::isTrue($values['includes_breakfast'] ?? false),
+      'includes_romance' => self::isTrue($values['includes_romance'] ?? false),
       'is_active' => self::isTrue($values['is_active'] ?? false),
       'updated_at' => new \Nette\Database\SqlLiteral('now()'),
     ];

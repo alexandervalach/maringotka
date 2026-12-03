@@ -1334,7 +1334,7 @@
   }
 }
 
-/* Voucher campaign management */
+
 .voucher-campaigns > .info-card + .info-card { margin-top: var(--s5); }
 .voucher-campaigns .voucher-campaigns-create { margin: var(--s4) 0 var(--s5); }
 .voucher-campaigns .voucher-campaigns-note { margin-top: var(--s5); }
@@ -1349,3 +1349,23 @@
 .voucher-campaign-inclusions { display: grid; justify-items: start; gap: 0.4rem; }
 .voucher-campaign-inclusion { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
 .voucher-campaign-inclusion__icon { display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 0.45rem; background: #f1e8d9; color: #805b3c; font-size: 1rem; line-height: 1; }
+
+.voucher-campaign-editor .voucher-campaign-options { margin: var(--s5) 0 0; padding: 0; border: 0; min-width: 0; }
+.voucher-campaign-editor .voucher-campaign-options legend { margin-bottom: var(--s3); font-weight: 800; color: var(--deep); }
+.voucher-campaign-editor .voucher-campaign-options__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.voucher-campaign-editor .voucher-campaign-options__item,
+.voucher-campaign-editor .voucher-campaign-options__active { display: flex; align-items: center; min-width: 0; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .75rem; background: #f7f6f1; }
+.voucher-campaign-editor .voucher-campaign-options__item:has(input:checked),
+.voucher-campaign-editor .voucher-campaign-options__active:has(input:checked) { border-color: #759078; background: #eaf3ea; }
+.voucher-campaign-editor .voucher-campaign-options__item:focus-within,
+.voucher-campaign-editor .voucher-campaign-options__active:focus-within { outline: 2px solid var(--forest); outline-offset: 2px; }
+.voucher-campaign-editor .voucher-campaign-options__item input[type="checkbox"],
+.voucher-campaign-editor .voucher-campaign-options__active input[type="checkbox"] { flex: 0 0 1.25rem; width: 1.25rem; height: 1.25rem; margin: 0 1rem 0 0; accent-color: var(--forest); }
+.voucher-campaign-editor .voucher-campaign-options__item label,
+.voucher-campaign-editor .voucher-campaign-options__active label { display: block; margin: 0; font-size: .95rem; font-weight: 650; line-height: 1.4; cursor: pointer; }
+.voucher-campaign-editor .voucher-campaign-status { margin-top: var(--s5); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.voucher-campaign-editor .voucher-campaign-status h2 { margin: 0 0 var(--s3); }
+.voucher-campaign-editor .voucher-campaign-options__active { display: inline-flex; max-width: 100%; margin-bottom: var(--s4); }
+@media (max-width: 700px) {
+  .voucher-campaign-editor .voucher-campaign-options__grid { grid-template-columns: 1fr; }
+}

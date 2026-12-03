@@ -73,6 +73,8 @@ final class VoucherCampaignPresenter extends BasePresenter
           'validity_months' => 6,
           'includes_wellness' => true,
           'includes_wine' => true,
+          'includes_breakfast' => false,
+          'includes_romance' => false,
           'is_active' => false,
         ]);
       }
@@ -96,6 +98,8 @@ final class VoucherCampaignPresenter extends BasePresenter
         'validity_months' => (int) $campaign['validity_months'],
         'includes_wellness' => $campaign['includes_wellness'],
         'includes_wine' => $campaign['includes_wine'],
+        'includes_breakfast' => $campaign['includes_breakfast'],
+        'includes_romance' => $campaign['includes_romance'],
         'is_active' => $campaign['is_active'],
       ]);
     }
@@ -132,6 +136,8 @@ final class VoucherCampaignPresenter extends BasePresenter
         'validity_months' => (int) $campaign['validity_months'],
         'includes_wellness' => $campaign['includes_wellness'],
         'includes_wine' => $campaign['includes_wine'],
+        'includes_breakfast' => $campaign['includes_breakfast'],
+        'includes_romance' => $campaign['includes_romance'],
       ]);
     }
   }

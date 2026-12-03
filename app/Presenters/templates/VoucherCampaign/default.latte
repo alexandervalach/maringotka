@@ -31,7 +31,13 @@
                   {if $campaign['includes_wine']}
                     <span class="voucher-campaign-inclusion"><span class="voucher-campaign-inclusion__icon" aria-hidden="true">🍷</span> Víno</span>
                   {/if}
-                  {if !$campaign['includes_wellness'] && !$campaign['includes_wine']}—{/if}
+                  {if $campaign['includes_breakfast']}
+                    <span class="voucher-campaign-inclusion"><span class="voucher-campaign-inclusion__icon" aria-hidden="true">☕</span> Raňajky</span>
+                  {/if}
+                  {if $campaign['includes_romance']}
+                    <span class="voucher-campaign-inclusion"><span class="voucher-campaign-inclusion__icon" aria-hidden="true">♥</span> Romantické prekvapenie</span>
+                  {/if}
+                  {if !$campaign['includes_wellness'] && !$campaign['includes_wine'] && !$campaign['includes_breakfast'] && !$campaign['includes_romance']}—{/if}
                 </div>
               </td>
               <td>{if $campaign['is_active']}Aktívna{else}Vypnutá{/if}</td>

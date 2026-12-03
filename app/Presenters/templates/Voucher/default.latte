@@ -18,6 +18,8 @@
           <li>{$campaign['stay_text']}</li>
           {if $campaign['includes_wellness']}<li>{_'messages.voucher.wellness'}</li>{/if}
           {if $campaign['includes_wine']}<li>{_'messages.voucher.wine'}</li>{/if}
+          {if $campaign['includes_breakfast']}<li>{_'messages.voucher.breakfast'}</li>{/if}
+          {if $campaign['includes_romance']}<li>{_'messages.voucher.romance'}</li>{/if}
           <li>{$campaign['validity_text']}</li>
         </ul>
         <p><a class="button" href="{link order, id => $campaign['id']}">{_'messages.voucher.orderButton'}</a></p>

@@ -32,6 +32,8 @@ final class GiftVoucherFormFactory extends FormFactory
 
     $form->addCheckbox('includes_wellness', 'Súkromný wellness v cene');
     $form->addCheckbox('includes_wine', 'Fľaša vína v cene');
+    $form->addCheckbox('includes_breakfast', 'Raňajkový kôš pre dvoch v cene (za noc)');
+    $form->addCheckbox('includes_romance', 'Romantické prekvapenie v cene (jednorazovo)');
     $form->addSubmit('issue', 'Vystaviť a stiahnuť PDF')->setHtmlAttribute('class', 'button');
 
     return $form;

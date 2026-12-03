@@ -3,7 +3,7 @@
 {block pageTitle}Úprava kampane{/block}
 
 {block content}
-<main id="main" class="container inner-page cms-editor">
+<main id="main" class="container inner-page cms-editor voucher-campaign-editor">
   <nav aria-label="Administrácia"><a class="back-link" href="/admin/voucher-campaigns">← Kampane poukazov</a></nav>
   <section class="info-card">
     <h1>{if $presenter->getParameter('id') === null}Nová kampaň{else}Úprava kampane{/if}</h1>
@@ -19,9 +19,19 @@
         {label price /}{input price}
         {label nights /}{input nights}
         {label validity_months /}{input validity_months}
-        {input includes_wellness}{label includes_wellness /}
-        {input includes_wine}{label includes_wine /}
-        {input is_active}{label is_active /}
+        <fieldset class="voucher-campaign-options">
+          <legend>Služby zahrnuté v poukaze</legend>
+          <div class="voucher-campaign-options__grid">
+            <div class="voucher-campaign-options__item">{input includes_wellness}{label includes_wellness /}</div>
+            <div class="voucher-campaign-options__item">{input includes_wine}{label includes_wine /}</div>
+            <div class="voucher-campaign-options__item">{input includes_breakfast}{label includes_breakfast /}</div>
+            <div class="voucher-campaign-options__item">{input includes_romance}{label includes_romance /}</div>
+          </div>
+        </fieldset>
+        <div class="voucher-campaign-status">
+          <h2>Stav kampane</h2>
+          <div class="voucher-campaign-options__active">{input is_active}{label is_active /}</div>
+        </div>
         {input save}
       {/form}
     </div>

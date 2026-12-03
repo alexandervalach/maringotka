@@ -42,6 +42,8 @@ final class VoucherCampaignFormFactory extends FormFactory
       ->addRule(Form::RANGE, 'Zadajte 1 až 36 mesiacov.', [1, 36]);
     $form->addCheckbox('includes_wellness', 'Wellness v cene');
     $form->addCheckbox('includes_wine', 'Fľaša vína v cene');
+    $form->addCheckbox('includes_breakfast', 'Raňajkový kôš pre dvoch v cene (za noc)');
+    $form->addCheckbox('includes_romance', 'Romantické prekvapenie v cene (jednorazovo)');
     $form->addCheckbox('is_active', 'Aktívna kampaň');
     $form->addSubmit('save', 'Uložiť kampaň')->setHtmlAttribute('class', 'button');
 

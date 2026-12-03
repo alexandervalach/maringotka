@@ -20,6 +20,8 @@
     <p><strong>Počet nocí:</strong> {$snapshot['nights'] ?? '—'}</p>
     <p><strong>Wellness v cene:</strong> {if ($snapshot['includes_wellness'] ?? false)}Áno{else}Nie{/if}</p>
     <p><strong>Víno v cene:</strong> {if ($snapshot['includes_wine'] ?? false)}Áno{else}Nie{/if}</p>
+    <p><strong>Raňajky v cene:</strong> {if ($snapshot['includes_breakfast'] ?? false)}Áno{else}Nie{/if}</p>
+    <p><strong>Romantické prekvapenie v cene:</strong> {if ($snapshot['includes_romance'] ?? false)}Áno{else}Nie{/if}</p>
     <p><strong>Cena:</strong> {=number_format((int) $order['price_cents'] / 100, 2, ',', ' ')} €</p>
     <p><strong>Variabilný symbol:</strong> {=\App\Model\GiftVoucherOrderRepository::variableSymbol((int) $order['id'])}</p>
     <p><strong>Stav:</strong>

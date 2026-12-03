@@ -86,6 +86,14 @@ final class VoucherPdf
       $benefits .= '<li>Fľaša vína v cene</li>';
     }
 
+    if (!empty($document['includes_breakfast'])) {
+      $benefits .= '<li>Raňajkový kôš pre dvoch – každý deň pobytu – v cene</li>';
+    }
+
+    if (!empty($document['includes_romance'])) {
+      $benefits .= '<li>Romantické prekvapenie v cene</li>';
+    }
+
     $benefits .= '<li>Platnosť ' . $months . ' ' . ($months === 1 ? 'mesiac' : ($months < 5 ? 'mesiace' : 'mesiacov')) . '</li>';
 
     $values = [

@@ -64,6 +64,8 @@ final class GiftVoucherOrderRepository
         'validity_months' => (int) $campaign['validity_months'],
         'includes_wellness' => self::isTrue($campaign['includes_wellness']),
         'includes_wine' => self::isTrue($campaign['includes_wine']),
+        'includes_breakfast' => self::isTrue($campaign['includes_breakfast']),
+        'includes_romance' => self::isTrue($campaign['includes_romance']),
       ];
 
       $reference = strtoupper(bin2hex(random_bytes(12)));

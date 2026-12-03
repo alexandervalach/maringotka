@@ -292,6 +292,20 @@ final class BookingRepository extends Repository
         ];
       }
 
+      if (($document['includes_breakfast'] ?? false) === true) {
+        $items[] = [
+          'code' => 'breakfast', 'quantity' => $nights,
+          'unit_price_cents' => 0, 'total_cents' => 0, 'unit' => 'night',
+        ];
+      }
+
+      if (($document['includes_romance'] ?? false) === true) {
+        $items[] = [
+          'code' => 'romance', 'quantity' => 1,
+          'unit_price_cents' => 0, 'total_cents' => 0, 'unit' => 'stay',
+        ];
+      }
+
       if (($document['includes_wine'] ?? false) === true) {
         $items[] = [
           'code' => 'frizzante', 'quantity' => 1,

@@ -82,7 +82,7 @@ final class GiftVoucherRepository
    * Publicly readable booking entitlements, without internal voucher identifiers.
    * The booking transaction independently revalidates the code under a lock.
    *
-   * @return array{nights: int, wellness: bool, wine: bool, expires: string}|null
+   * @return array{nights: int, wellness: bool, wine: bool, breakfast: bool, romance: bool, expires: string}|null
    */
   public function previewForBooking(string $alias): ?array
   {
@@ -126,6 +126,8 @@ final class GiftVoucherRepository
       'expires' => $expiryDate,
       'wellness' => ($document['includes_wellness'] ?? false) === true,
       'wine' => ($document['includes_wine'] ?? false) === true,
+      'breakfast' => ($document['includes_breakfast'] ?? false) === true,
+      'romance' => ($document['includes_romance'] ?? false) === true,
     ];
   }
 
@@ -173,6 +175,8 @@ final class GiftVoucherRepository
       'validity_months' => $months,
       'includes_wellness' => (bool) ($values['includes_wellness'] ?? false),
       'includes_wine' => (bool) ($values['includes_wine'] ?? false),
+      'includes_breakfast' => (bool) ($values['includes_breakfast'] ?? false),
+      'includes_romance' => (bool) ($values['includes_romance'] ?? false),
       'issued_date' => $issuedAt->format('Y-m-d'),
       'expires_date' => $expiresAt->format('Y-m-d'),
     ];

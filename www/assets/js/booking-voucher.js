@@ -51,7 +51,9 @@
       }
 
       if (field.type === 'checkbox') {
-        field.checked = name === 'wellness' && voucher.wellness;
+        field.checked = (name === 'wellness' && voucher.wellness)
+          || (name === 'breakfast' && voucher.breakfast)
+          || (name === 'romance' && voucher.romance);
       } else {
         field.value = name === 'frizzante' && voucher.wine ? '1' : '0';
       }
