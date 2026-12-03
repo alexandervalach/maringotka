@@ -106,12 +106,20 @@ final class VoucherCampaignPresenter extends BasePresenter
   }
 
   /**
-   * Load immutable vouchers issued from this campaign.
+   * Campaign overview: issued vouchers and orders, separately from editing.
    */
-  public function renderEdit(?int $id = null): void
+  public function renderDetail(int $id): void
   {
-    $this->template->add('issuedVouchers', $id === null ? [] : $this->vouchers->forCampaign($id));
-    $this->template->add('voucherOrders', $id === null ? [] : $this->voucherOrders->forCampaign($id));
+    $campaign = $this->campaigns->find($id);
+    if ($campaign === null) {
+      $this->error('Kampaň neexistuje.', 404);
+    }
+
+    $campaign['price_display'] = VoucherCampaignRepository::euros((int) $campaign['price_cents']);
+    $campaign['is_active'] = in_array($campaign['is_active'], [true, 1, '1', 't', 'true'], true);
+    $this->template->add('campaign', $campaign);
+    $this->template->add('issuedVouchers', $this->vouchers->forCampaign($id));
+    $this->template->add('voucherOrders', $this->voucherOrders->forCampaign($id));
   }
 
   /**
@@ -202,14 +210,14 @@ final class VoucherCampaignPresenter extends BasePresenter
       try {
         $values = $form->getValues('array');
         $id = $this->getParameter('id');
-        $this->campaigns->save(is_numeric($id) ? (int) $id : null, $values);
+        $campaignId = $this->campaigns->save(is_numeric($id) ? (int) $id : null, $values);
       } catch (InvalidArgumentException $error) {
         $form->addError($error->getMessage());
         return;
       }
 
       $this->flashMessage('Kampaň bola uložená.', 'success');
-      $this->redirect('default');
+      $this->redirect('detail', ['id' => $campaignId]);
     };
 
     return $form;
@@ -230,11 +238,11 @@ final class VoucherCampaignPresenter extends BasePresenter
           $this->voucherOrders->confirmPayment((int) $id);
         } catch (DomainException $error) {
           $this->flashMessage($error->getMessage(), 'error');
-          $this->redirect('edit', ['id' => $this->getParameter('id')]);
+          $this->redirect('detail', ['id' => $this->getParameter('id')]);
         }
 
         $this->flashMessage('Platba za poukaz bola potvrdená.', 'success');
-        $this->redirect('edit', ['id' => $this->getParameter('id')]);
+        $this->redirect('detail', ['id' => $this->getParameter('id')]);
       };
 
       return $form;

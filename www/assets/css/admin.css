@@ -1244,8 +1244,6 @@
 .booking-calendar-admin__closed-label { display: block; color: #505860; font-size: .74rem; }
 .booking-calendar-admin__swatch--closed { background: #e3e5e7; border: 1px solid #c6cbd0; }
 
-
-/* Jazyk rezervačných mailových šablón */
 .booking-payment-settings .mail-template-locale {
   margin: 1.25rem 0 1.5rem;
 }
@@ -1334,7 +1332,7 @@
   }
 }
 
-
+/* Voucher campaign management */
 .voucher-campaigns > .info-card + .info-card { margin-top: var(--s5); }
 .voucher-campaigns .voucher-campaigns-create { margin: var(--s4) 0 var(--s5); }
 .voucher-campaigns .voucher-campaigns-note { margin-top: var(--s5); }
@@ -1369,3 +1367,12 @@
 @media (max-width: 700px) {
   .voucher-campaign-editor .voucher-campaign-options__grid { grid-template-columns: 1fr; }
 }
+
+.voucher-campaign-detail { max-width: none; width: 100%; }
+.voucher-campaign-detail__actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin: var(--s4) 0; }
+.voucher-campaign-detail__summary { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; color: var(--muted); }
+.voucher-campaign-detail__summary strong { color: var(--deep); }
+.voucher-campaign-detail__sections { display: grid; gap: var(--s4); min-width: 0; }
+.voucher-campaign-detail__sections .admin-dashboard__card { min-width: 0; }
+.voucher-campaign-detail__sections .booking-history-scroll { width: 100%; max-width: 100%; }
+.voucher-campaign-detail__sections .booking-history-table { width: 100%; }

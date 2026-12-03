@@ -29,7 +29,8 @@ final class RouterFactory
     $router->addRoute('admin/voucher-campaigns/issued/<id \d+>/pdf', ['presenter' => 'VoucherCampaign', 'action' => 'download']);
     $router->addRoute('admin/voucher-campaigns/<id \d+>/issue', ['presenter' => 'VoucherCampaign', 'action' => 'issue']);
     $router->addRoute('admin/voucher-campaigns/new', ['presenter' => 'VoucherCampaign', 'action' => 'edit']);
-    $router->addRoute('admin/voucher-campaigns/<id \d+>', ['presenter' => 'VoucherCampaign', 'action' => 'edit']);
+    $router->addRoute('admin/voucher-campaigns/<id \d+>/edit', ['presenter' => 'VoucherCampaign', 'action' => 'edit']);
+    $router->addRoute('admin/voucher-campaigns/<id \d+>', ['presenter' => 'VoucherCampaign', 'action' => 'detail']);
     $router->addRoute('admin/voucher-campaigns', ['presenter' => 'VoucherCampaign', 'action' => 'default']);
     $router->addRoute('admin/gallery/<id \d+>', ['presenter' => 'Gallery', 'action' => 'edit']);
     $router->addRoute('admin/gallery', ['presenter' => 'Gallery', 'action' => 'manage']);

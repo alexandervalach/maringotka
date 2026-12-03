@@ -17,6 +17,7 @@ Assert::true(is_subclass_of(VoucherCampaignPresenter::class, BasePresenter::clas
 
 $factory = new VoucherCampaignFormFactory();
 $campaign = $factory->createCampaign();
+
 foreach (['name', 'price', 'nights', 'validity_months', 'includes_wellness', 'includes_wine', 'includes_breakfast', 'includes_romance', 'is_active', 'save'] as $field) {
   Assert::true(isset($campaign[$field]));
 }
@@ -46,9 +47,11 @@ Assert::same([
 ]), ['updated_at' => true]));
 
 Assert::same('130,00', VoucherCampaignRepository::euros(13000));
+
 Assert::exception(static fn () => VoucherCampaignRepository::normalize([
   'name' => 'Test', 'price' => '1e8', 'nights' => 1, 'validity_months' => 6,
 ]), InvalidArgumentException::class);
+
 Assert::exception(static fn () => VoucherCampaignRepository::normalize([
   'name' => 'Test', 'price' => '130', 'nights' => 31, 'validity_months' => 6,
 ]), InvalidArgumentException::class);
@@ -57,12 +60,15 @@ $router = RouterFactory::createRouter();
 foreach ([
   '/admin/voucher-campaigns' => ['default', null],
   '/admin/voucher-campaigns/new' => ['edit', null],
-  '/admin/voucher-campaigns/7' => ['edit', '7'],
+  '/admin/voucher-campaigns/7' => ['detail', '7'],
+  '/admin/voucher-campaigns/7/edit' => ['edit', '7'],
 ] as $path => [$action, $id]) {
+
   $match = $router->match(new Request(new UrlScript('http://localhost' . $path, '/index.php')));
   Assert::type('array', $match);
   Assert::same('VoucherCampaign', $match['presenter']);
   Assert::same($action, $match['action']);
+
   if ($id !== null) {
     Assert::same($id, (string) $match['id']);
   }

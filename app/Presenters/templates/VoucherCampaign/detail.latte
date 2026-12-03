@@ -1,0 +1,89 @@
+{layout '../@admin.latte'}
+
+{block pageTitle}Prehľad kampane{/block}
+
+{block content}
+<main id="main" class="admin-dashboard voucher-campaign-detail">
+  <nav aria-label="Administrácia"><a class="back-link" href="/admin/voucher-campaigns">← Kampane poukazov</a></nav>
+  <header class="admin-dashboard__header">
+    <h1>{$campaign['name']}</h1>
+    {include '../_adminFlashes.latte'}
+    <div class="voucher-campaign-detail__actions">
+      <a class="button" href="/admin/voucher-campaigns/{$campaign['id']}/edit">Upraviť kampaň</a>
+      <a class="button" href="/admin/voucher-campaigns/{$campaign['id']}/issue">Vystaviť poukaz</a>
+    </div>
+    <div class="voucher-campaign-detail__summary">
+      <span><strong>Cena:</strong> {$campaign['price_display']} €</span>
+      <span><strong>Pobyt:</strong> {$campaign['nights']} nocí</span>
+      <span><strong>Platnosť:</strong> {$campaign['validity_months']} mes.</span>
+      <span><strong>Stav:</strong> {if $campaign['is_active']}Aktívna{else}Vypnutá{/if}</span>
+    </div>
+  </header>
+
+  <div class="voucher-campaign-detail__sections">
+    <details class="admin-dashboard__card admin-dashboard__card--collapsible" open>
+      <summary class="admin-dashboard__card-toggle">
+        <span>Objednávky poukazov ({=count($voucherOrders)})</span>
+        <span class="admin-dashboard__chevron" aria-hidden="true"></span>
+      </summary>
+      <div class="admin-dashboard__card-body">
+        {if count($voucherOrders) === 0}
+          <p>Pre túto kampaň zatiaľ nie sú žiadne objednávky.</p>
+        {else}
+          <div class="booking-history-scroll" role="region" aria-label="Objednávky poukazov" tabindex="0">
+            <table class="booking-history-table">
+              <thead><tr><th scope="col">Referencia</th><th scope="col">Zákazník</th><th scope="col">E-mail</th><th scope="col">Cena</th><th scope="col">Stav</th><th scope="col">Vytvorená</th><th scope="col">Akcia</th></tr></thead>
+              <tbody>
+                <tr n:foreach="$voucherOrders as $order">
+                  <td><a href="/admin/voucher-orders/{$order['id']}"><code>{$order['reference']}</code></a></td>
+                  <td>{$order['customer_name']}</td>
+                  <td>{$order['customer_email']}</td>
+                  <td>{=number_format((int) $order['price_cents'] / 100, 2, ',', ' ')} €</td>
+                  <td>{if $order['status'] === 'pending'}Čaká na úhradu{elseif $order['status'] === 'paid'}Zaplatená{else}Zrušená{/if}</td>
+                  <td>{$order['created_at']|date:'d. m. Y H:i'}</td>
+                  <td>
+                    {if $order['status'] === 'pending'}
+                      {var $formName = 'confirmVoucherPaymentForm-' . $order['id']}
+                      {form $formName}
+                        {input confirm}
+                      {/form}
+                    {else}
+                      –
+                    {/if}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        {/if}
+      </div>
+    </details>
+
+    <details class="admin-dashboard__card admin-dashboard__card--collapsible">
+      <summary class="admin-dashboard__card-toggle">
+        <span>Vystavené poukazy ({=count($issuedVouchers)})</span>
+        <span class="admin-dashboard__chevron" aria-hidden="true"></span>
+      </summary>
+      <div class="admin-dashboard__card-body">
+        {if count($issuedVouchers) === 0}
+          <p>Pre túto kampaň zatiaľ nie sú vystavené žiadne poukazy.</p>
+        {else}
+          <div class="booking-history-scroll" role="region" aria-label="Vystavené poukazy" tabindex="0">
+            <table class="booking-history-table">
+              <thead><tr><th scope="col">Kód</th><th scope="col">Platnosť do</th><th scope="col">Stav</th><th scope="col">PDF</th></tr></thead>
+              <tbody>
+                <tr n:foreach="$issuedVouchers as $voucher">
+                  <td><code>{$voucher['short_code']}</code></td>
+                  <td>{$voucher['expires_at']|date:'d. m. Y'}</td>
+                  <td>{$voucher['status']}</td>
+                  <td><a href="/admin/voucher-campaigns/issued/{$voucher['id']}/pdf">Stiahnuť PDF</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        {/if}
+      </div>
+    </details>
+  </div>
+</main>
+{/block}
