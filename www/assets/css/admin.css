@@ -1163,6 +1163,10 @@
 
 }
 
+.admin-mail-preview { display: block; width: 100%; min-height: 540px; border: 1px solid #ddd; border-radius: 10px; background: #fff; }
+.admin-mail-preview--compact { min-height: 450px; }
+.admin-mail-preview--voucher { min-height: 490px; }
+
 /* Unified mail template picker. */
 .mail-template-picker {
   display: grid;
