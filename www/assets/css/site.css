@@ -371,6 +371,14 @@ body { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column;
   cursor: pointer; 
 }
 
+.booking-form label:has(+ input:required)::after,
+.voucher-card .cms-form label:has(+ input:required)::after,
+.booking-form input:required + label::after,
+.voucher-card .cms-form input:required + label::after {
+  content: " *";
+  color: #b42318;
+}
+
 .cms-form-errors { color: #a12828; }
 
 .gallery-admin-list .gallery-actions {
