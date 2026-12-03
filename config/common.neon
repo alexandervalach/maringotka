@@ -13,6 +13,7 @@ services:
   - App\Model\HomepageRepository
   - App\Forms\HomepageFormFactory
   - App\Presenters\ContactPresenter
+  - App\Presenters\LegalPresenter
   - App\Model\ContactRepository
   - App\Forms\ContactFormFactory
   - App\Presenters\PricingPresenter

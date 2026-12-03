@@ -12,6 +12,14 @@
         <ul class="cms-form-errors" n:if="$form->hasErrors()"><li n:foreach="$form->getErrors() as $error">{$error}</li></ul>
         {label customer_name /}{input customer_name}
         {label customer_email /}{input customer_email}
+        <div class="legal-confirmation">
+          {input accept_terms} {label accept_terms /}
+          <p><a href="{$paths['terms']}" target="_blank" rel="noopener">{_'messages.legal.terms.title'}</a></p>
+        </div>
+        <div class="legal-confirmation">
+          {input privacy_acknowledged} {label privacy_acknowledged /}
+          <p><a href="{$paths['privacy']}" target="_blank" rel="noopener">{_'messages.legal.privacy.title'}</a></p>
+        </div>
         {if $turnstileEnabled}
           <div data-turnstile-widget data-sitekey="{$turnstileSiteKey}" data-action="voucher_order"></div>
           <p data-turnstile-error role="alert" aria-live="polite"></p>

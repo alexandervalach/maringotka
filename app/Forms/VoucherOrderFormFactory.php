@@ -30,6 +30,10 @@ final class VoucherOrderFormFactory extends FormFactory
     $form->addEmail('customer_email', $t('customerEmail'))
       ->setRequired($t('customerEmailRequired'))
       ->setMaxLength(254);
+    $form->addCheckbox('accept_terms', $t('acceptTerms'))
+      ->setRequired($t('acceptTermsRequired'));
+    $form->addCheckbox('privacy_acknowledged', $t('privacyAcknowledged'))
+      ->setRequired($t('privacyAcknowledgedRequired'));
     $form->addSubmit('send', $t('send'))
       ->setHtmlAttribute('class', 'button');
 

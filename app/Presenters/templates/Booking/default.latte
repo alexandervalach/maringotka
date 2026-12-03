@@ -147,6 +147,14 @@
         {label guest_note /}
         {input guest_note}
       </div>
+      <div class="booking-field legal-confirmation">
+        {input accept_terms} {label accept_terms /}
+        <p><a href="{$paths['terms']}" target="_blank" rel="noopener">{_'messages.legal.terms.title'}</a></p>
+      </div>
+      <div class="booking-field legal-confirmation">
+        {input privacy_acknowledged} {label privacy_acknowledged /}
+        <p><a href="{$paths['privacy']}" target="_blank" rel="noopener">{_'messages.legal.privacy.title'}</a></p>
+      </div>
       {if $turnstileEnabled}
         <div data-turnstile-widget data-sitekey="{$turnstileSiteKey}" data-action="booking_submit"></div>
         <p data-turnstile-error role="alert" aria-live="polite"></p>

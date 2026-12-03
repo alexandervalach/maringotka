@@ -48,7 +48,10 @@
 </header>
 {include content}
 <footer class="site-footer">
-    <p>© {date('Y')} Maringotka na Závadke · {_'messages.footer.description'}</p>
+    <p>© {date('Y')} Maringotka na Závadke · {_'messages.footer.description'}
+      · <a href="{$paths['terms']}" class="footer-legal-link">{_'messages.legal.terms.title'}</a>
+      · <a href="{$paths['privacy']}" class="footer-legal-link">{_'messages.legal.privacy.title'}</a>
+    </p>
     <a href="#top" aria-label="{_'messages.common.backToTop'}">↑</a>
 </footer>
 </body>

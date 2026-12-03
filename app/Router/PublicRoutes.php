@@ -21,6 +21,8 @@ final class PublicRoutes
     'voucher' => ['sk' => 'darcekovy-poukaz', 'en' => 'en/gift-voucher'],
     'contact' => ['sk' => 'kontakt', 'en' => 'en/contact'],
     'booking' => ['sk' => 'rezervacia', 'en' => 'en/booking'],
+    'terms' => ['sk' => 'obchodne-podmienky', 'en' => 'en/terms-and-conditions'],
+    'privacy' => ['sk' => 'ochrana-osobnych-udajov', 'en' => 'en/privacy-policy'],
   ];
 
   /**

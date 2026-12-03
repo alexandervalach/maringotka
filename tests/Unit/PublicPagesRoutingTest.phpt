@@ -24,6 +24,7 @@ foreach (PublicRoutes::PATHS as $action => $paths) {
       'booking' => 'Booking',
       'voucher' => 'Voucher',
       'surroundings' => 'Surroundings',
+      'terms', 'privacy' => 'Legal',
       default => 'Homepage',
     };
     $expectedAction = in_array($action, ['contact', 'pricing', 'gallery', 'booking', 'surroundings', 'voucher'], true) ? 'default' : $action;

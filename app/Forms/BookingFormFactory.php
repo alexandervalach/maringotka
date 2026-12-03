@@ -57,6 +57,10 @@ final class BookingFormFactory extends FormFactory
       ->setHtmlType('tel');
     $form->addTextArea('guest_note', $t('guestNote'))
       ->setMaxLength(5000);
+    $form->addCheckbox('accept_terms', $t('acceptTerms'))
+      ->setRequired($t('acceptTermsRequired'));
+    $form->addCheckbox('privacy_acknowledged', $t('privacyAcknowledged'))
+      ->setRequired($t('privacyAcknowledgedRequired'));
     $form->addSubmit('send', $t('send'))
       ->setHtmlAttribute('class', 'button');
     return $form;
