@@ -21,4 +21,12 @@ class FormFactory
 
     return $form;
   }
+
+  protected function createWithProtection(string $message): Form
+  {
+    $form = new Form();
+    $form->addProtection($message);
+
+    return $form;
+  }
 }

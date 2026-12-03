@@ -14,6 +14,9 @@
   const summary = quote.querySelector('.booking-quote__summary');
   const notice = quote.querySelector('.booking-quote__notice');
   const isEnglish = quote.dataset.locale === 'en';
+  const calendar = document.querySelector('.booking-calendar');
+  const messages = JSON.parse(calendar?.dataset.messages || '{}');
+  const t = (key) => messages[key] || key;
   const locale = isEnglish ? 'en-IE' : 'sk-SK';
   const formatter = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
   const output = (name, text) => {
@@ -36,9 +39,7 @@
 
   function render() {
     const usingVoucher = form.dataset.voucherValid === 'true';
-    if (notice) notice.textContent = usingVoucher
-      ? (isEnglish ? 'Prepaid voucher: included services are shown above. Validity is checked again on submission.' : 'Predplatený poukaz: zahrnuté služby sú zobrazené vyššie. Platnosť znova overíme pri odoslaní.')
-      : (isEnglish ? 'The amount is indicative. The request is not a confirmed reservation.' : 'Cena je orientačná. Žiadosť nie je potvrdená rezervácia.');
+    if (notice) notice.textContent = t(usingVoucher ? 'voucherNotice' : 'standardNotice');
     if (usingVoucher) {
       output('nights', String(form.dataset.voucherNights));
       output('accommodation', formatter.format(0));

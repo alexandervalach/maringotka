@@ -17,6 +17,14 @@
   const previous = calendar.querySelector('.booking-calendar-prev');
   const next = calendar.querySelector('.booking-calendar-next');
   const isEnglish = calendar.dataset.locale === 'en';
+  const messages = JSON.parse(calendar.dataset.messages || '{}');
+  const t = (key, values = {}) => (messages[key] || key).replace(/\{(\w+)\}/g,
+    (_, name) => String(values[name] ?? ''));
+  const plural = (name, count) => {
+    const kind = new Intl.PluralRules(isEnglish ? 'en' : 'sk').select(count);
+    const suffix = kind === 'one' ? 'One' : kind === 'few' ? 'Few' : 'Many';
+    return t(name + suffix, { count });
+  };
   const voucherNights = () => Number(form.dataset.voucherNights) || 0;
   const minimum = () => voucherNights() || (Number(calendar.dataset.minNights) || 1);
   const voucherExpiry = () => form.dataset.voucherExpires || ''; 
@@ -57,9 +65,9 @@
           const [year, month, day] = iso.split('-');
           return `${day}.${month}.${year}`;
         };
-        datesSummary.textContent = isEnglish
-          ? `Arrival: ${displayDate(arrival.value)} · Departure: ${displayDate(departure.value)}`
-          : `Príchod: ${displayDate(arrival.value)} · Odchod: ${displayDate(departure.value)}`;
+        datesSummary.textContent = t('datesSummary', {
+          arrival: displayDate(arrival.value), departure: displayDate(departure.value),
+        });
         datesSummary.hidden = false;
       } else {
         datesSummary.textContent = '';
@@ -87,9 +95,7 @@
       departure.value = '';
     }
     selectingDeparture = Boolean(arrival.value && !departure.value && !voucherNights());
-    notice(voucherNights()
-      ? (isEnglish ? `Select arrival for exactly ${voucherNights()} nights.` : `Vyberte príchod na presne ${voucherNights()} nocí.`)
-      : '');
+    notice(voucherNights() ? plural('voucherSelectArrival', voucherNights()) : '');
     arrival.dispatchEvent(new Event('change', { bubbles: true }));
     updateDates();
   });
@@ -99,7 +105,7 @@
       arrival.value = '';
       departure.value = '';
       selectingDeparture = false;
-      notice(isEnglish ? 'Selection cancelled.' : 'Výber bol zrušený.');
+      notice(t('selectionCancelled'));
       arrival.dispatchEvent(new Event('change', { bubbles: true }));
       updateDates();
       return;
@@ -107,26 +113,24 @@
     
     if (!selectingDeparture || !arrival.value || iso <= arrival.value) {
       if (occupied(iso) || !inRange(iso)) {
-        notice(isEnglish ? 'This arrival date is unavailable.' : 'Tento deň príchodu je obsadený.');
+        notice(t('arrivalUnavailable'));
         return;
       }
       if (voucherNights() && !validStay(iso, addDays(iso, voucherNights()))) {
-        notice(isEnglish ? 'The entire voucher stay is unavailable.' : 'Celý pobyt podľa poukazu nie je dostupný.');
+        notice(t('voucherUnavailable'));
         return;
       }
       arrival.value = iso;
       departure.value = voucherNights() ? addDays(iso, voucherNights()) : '';
       selectingDeparture = !voucherNights();
-      notice(voucherNights() ? (isEnglish ? 'Voucher stay selected.' : 'Termín podľa poukazu bol vybraný.')
-        : (isEnglish ? 'Now select your check-out date.' : 'Teraz vyberte deň odchodu.'));
+      notice(voucherNights() ? (t('voucherSelected'))
+        : (t('selectDeparture')));
     } else if (validStay(arrival.value, iso)) {
       departure.value = iso;
       selectingDeparture = false;
-      notice(isEnglish ? 'Dates selected.' : 'Termín bol vybraný.');
+      notice(t('datesSelectedNotice'));
     } else {
-      notice(isEnglish
-        ? 'This stay crosses occupied nights or does not meet the minimum stay.'
-        : 'Pobyt zasahuje do obsadených nocí alebo nespĺňa minimálnu dĺžku.');
+      notice(t('invalidStay'));
       return;
     }
     arrival.dispatchEvent(new Event('change', { bubbles: true }));
@@ -142,8 +146,7 @@
     previous.disabled = monthIndex === 0;
     next.disabled = monthIndex >= 11;
     days.replaceChildren();
-    const labels = isEnglish ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-      : ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'];
+    const labels = t('weekdays').split(',');
     for (const label of labels) {
       const cell = document.createElement('span');
       cell.className = 'booking-calendar-weekday';
@@ -176,7 +179,7 @@
         validStay(arrival.value, iso);
       button.disabled = (!inRange(iso) && !selectableCheckout) || (blocked && !selectableCheckout) ||
         Boolean(voucherNights() && !validStay(iso, addDays(iso, voucherNights())));
-      if (blocked) button.title = isEnglish ? 'Occupied night' : 'Obsadená noc';
+      if (blocked) button.title = t('occupiedTitle');
       if (isClosed(iso)) button.title = calendar.dataset.closedLabel || 'Unavailable';
       if (!button.disabled) button.addEventListener('click', () => selectDate(iso));
       days.appendChild(button);
@@ -185,7 +188,7 @@
 
   arrival.addEventListener('change', () => {
     if (arrival.value && (!inRange(arrival.value) || occupied(arrival.value))) {
-      notice(isEnglish ? 'This arrival date is occupied or unavailable.' : 'Tento deň príchodu je obsadený alebo nedostupný.');
+      notice(t('arrivalUnavailableChanged'));
     }
     if (departure.value && !validStay(arrival.value, departure.value)) departure.value = '';
     selectingDeparture = Boolean(arrival.value && !departure.value && !voucherNights());
@@ -198,8 +201,7 @@
   form.addEventListener('submit', (event) => {
     if (!arrival.value || !departure.value || !validStay(arrival.value, departure.value)) {
       event.preventDefault();
-      notice(isEnglish ? 'Select a valid arrival and departure date in the calendar.'
-        : 'Vyberte platný dátum príchodu a odchodu v kalendári.');
+      notice(t('invalidSelection'));
       calendar.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   });

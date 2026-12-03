@@ -6,7 +6,7 @@
   <div class="gallery-grid" aria-label="{_'messages.gallery.photos'}">
     {foreach $photos as $photo}
       <figure class="gallery-photo">
-        <a class="gallery-lightbox-link" href="/assets/images/media/{$photo['fallback']}" data-gallery-link aria-label="{$locale === 'en' ? 'Open full-size photo' : 'Otvoriť fotografiu vo veľkom'}">
+        <a class="gallery-lightbox-link" href="/assets/images/media/{$photo['fallback']}" data-gallery-link aria-label="{_'messages.gallery.openFullSize'}">
         <picture>
           {if $photo['srcset'] !== ''}
             <source type="image/webp" srcset="{$photo['srcset']}" sizes="(max-width: 540px) 92vw, (max-width: 800px) 45vw, 30vw">
@@ -20,12 +20,12 @@
       </figure>
     {/foreach}
   </div>
-  <dialog class="gallery-lightbox" data-gallery-lightbox aria-label="{$locale === 'en' ? 'Photo viewer' : 'Prehliadač fotografií'}">
+  <dialog class="gallery-lightbox" data-gallery-lightbox aria-label="{_'messages.gallery.viewer'}">
     <div class="gallery-lightbox-inner">
-      <button type="button" class="gallery-lightbox-close" data-gallery-close aria-label="{$locale === 'en' ? 'Close photo' : 'Zavrieť fotografiu'}">&times;</button>
-      <button type="button" class="gallery-lightbox-prev" data-gallery-prev aria-label="{$locale === 'en' ? 'Previous photo' : 'Predchádzajúca fotografia'}">&#10094;</button>
+      <button type="button" class="gallery-lightbox-close" data-gallery-close aria-label="{_'messages.gallery.close'}">&times;</button>
+      <button type="button" class="gallery-lightbox-prev" data-gallery-prev aria-label="{_'messages.gallery.previous'}">&#10094;</button>
       <img data-gallery-image alt="">
-      <button type="button" class="gallery-lightbox-next" data-gallery-next aria-label="{$locale === 'en' ? 'Next photo' : 'Nasledujúca fotografia'}">&#10095;</button>
+      <button type="button" class="gallery-lightbox-next" data-gallery-next aria-label="{_'messages.gallery.next'}">&#10095;</button>
       <span class="gallery-lightbox-counter" data-gallery-counter aria-live="polite"></span>
     </div>
   </dialog>

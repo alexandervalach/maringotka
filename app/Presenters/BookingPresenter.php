@@ -98,10 +98,29 @@ final class BookingPresenter extends BasePresenter
     $this->template->add('locale', $locale);
     $this->template->add('paths', PublicRoutes::forLocale($locale));
     $this->template->add('languageUrls', PublicRoutes::languageUrlsFor('booking'));
-    $this->template->add('title', $locale === 'en' ? 'Reservation request' : 'Žiadosť o rezerváciu');
+    $this->template->add('title', $this->translator->translate('messages.booking.requestTitle'));
     $this->template->add('minimumNights', $this->pricing->getPrices()['minimum_nights']);
     $this->template->add('bookingPrices', $this->pricing->getPrices());
     $this->template->add('maxNights', BookingPriceCalculator::MAX_NIGHTS);
+
+    $messageKeys = [
+      'weekdays', 'datesSummary', 'voucherSelectArrivalOne', 'voucherSelectArrivalFew',
+      'voucherSelectArrivalMany', 'selectionCancelled', 'arrivalUnavailable',
+      'voucherUnavailable', 'voucherSelected', 'selectDeparture', 'datesSelectedNotice',
+      'invalidStay', 'occupiedTitle', 'arrivalUnavailableChanged', 'invalidSelection',
+      'voucherStayOne', 'voucherStayFew', 'voucherStayMany', 'includedServicesIntro',
+      'voucherDetailsOne', 'voucherDetailsFew', 'voucherDetailsMany', 'voucherInvalid',
+      'voucherVerified', 'voucherCheckFailed', 'voucherChecking', 'voucherRequired',
+      'voucherNotice', 'standardNotice',
+    ];
+
+    $messages = [];
+    foreach ($messageKeys as $key) {
+      $messages[$key] = (string) $this->translator->translate('messages.booking.js.' . $key);
+    }
+
+    $this->template->add('bookingMessages', json_encode($messages, JSON_THROW_ON_ERROR
+      | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT));
     
     // Only future blocking stays are exposed; no guest information is returned.
     $today = new \DateTimeImmutable('today');
@@ -165,7 +184,7 @@ final class BookingPresenter extends BasePresenter
         }
 
         if ($this->blackouts->overlaps($arrival, $departure) || $this->bookings->isOccupied($arrival, $departure)) {
-          $form->addError('Zvolený termín je už obsadený alebo čaká na potvrdenie.');
+          $form->addError((string) $this->translator->translate('messages.booking.errors.occupied'));
           return;
         }
 
@@ -181,7 +200,6 @@ final class BookingPresenter extends BasePresenter
         if ($voucherCode !== '') {
           $token = $this->bookings->requestWithVoucher($guestDetails, $voucherCode, (string) $this->getParameter('locale'));
         } else {
-          // The browser total is display-only. Recalculate the ordinary stay server-side.
           $quote = (new BookingPriceCalculator())->calculate($arrival, $departure, $this->pricing->getPrices(), [
             'wellness' => (bool) $values['wellness'],
             'breakfast' => (bool) $values['breakfast'],
@@ -192,10 +210,10 @@ final class BookingPresenter extends BasePresenter
           $token = $this->bookings->request($guestDetails, $minimum, $quote, (string) $this->getParameter('locale'));
         }
       } catch (BookingUnavailableException $error) {
-        $form->addError('Zvolený termín bol medzičasom obsadený.');
+        $form->addError((string) $this->translator->translate('messages.booking.errors.occupiedMeanwhile'));
         return;
       } catch (InvalidArgumentException $error) {
-        $form->addError($error->getMessage());
+        $form->addError($this->localizedBookingError($error));
         return;
       }
 
@@ -205,15 +223,11 @@ final class BookingPresenter extends BasePresenter
       
       if ($record !== null) {
         $quote = $record['quote'];
-        $en = $this->getParameter('locale') === 'en';
+        $serviceNames = [];
 
-        $serviceNames = [
-          'wellness' => $en ? 'Private wellness' : 'Súkromný wellness',
-          'breakfast' => $en ? 'Breakfast' : 'Raňajky',
-          'romance' => $en ? 'Romantic surprise' : 'Romantické prekvapenie',
-          'frizzante' => 'Frizzante',
-          'canvas_bag' => $en ? 'Canvas bag' : 'Plátená taška',
-        ];
+        foreach (['wellness', 'breakfast', 'romance', 'frizzante', 'canvas_bag'] as $code) {
+          $serviceNames[$code] = (string) $this->translator->translate('messages.booking.services.' . $code);
+        }
         
         $services = [];
         $items = $quote['items'] ?? [];
@@ -222,6 +236,7 @@ final class BookingPresenter extends BasePresenter
           if (!is_array($item)) {
             continue;
           }
+          
           $code = (string) ($item['code'] ?? '');
           $count = (int) ($item['quantity'] ?? 0);
           if ($count > 0 && isset($serviceNames[$code])) {
@@ -248,4 +263,43 @@ final class BookingPresenter extends BasePresenter
     };
     return $form;
   }
+
+  /** Translate booking validation errors using the existing SK/EN catalogs. */
+  private function localizedBookingError(InvalidArgumentException $error): string
+  {
+    $message = $error->getMessage();
+    $locale = $this->translator->getLocale();
+    $key = null;
+    $arguments = [];
+
+    try {
+      // Repository exceptions retain their existing Slovak messages for other callers.
+      $this->translator->setLocale('sk');
+      foreach ([
+        'datesInvalid', 'arrivalInPast', 'outsideHorizon', 'contactInvalid',
+        'voucherFormat', 'voucherUsed', 'voucherInvalid', 'voucherNightsInvalid',
+        'voucherNightsMismatch', 'voucherExpired',
+      ] as $candidate) {
+        if ($message === (string) $this->translator->translate('messages.booking.errors.' . $candidate)) {
+          $key = $candidate;
+          break;
+        }
+      }
+
+      if ($key === null) {
+        $lengthText = (string) $this->translator->translate('messages.booking.errors.stayLength');
+        $pattern = '/^' . str_replace('%d', '(\d+)', preg_quote($lengthText, '/')) . '$/D';
+        if (preg_match($pattern, $message, $matches) === 1) {
+          $key = 'stayLength';
+          $arguments = [(int) $matches[1], (int) $matches[2]];
+        }
+      }
+    } finally {
+      $this->translator->setLocale($locale);
+    }
+
+    $translated = (string) $this->translator->translate('messages.booking.errors.' . ($key ?? 'invalidRequest'));
+    return $arguments === [] ? $translated : sprintf($translated, ...$arguments);
+  }
+
 }

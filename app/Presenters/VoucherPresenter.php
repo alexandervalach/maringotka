@@ -34,7 +34,7 @@ final class VoucherPresenter extends BasePresenter
   ) {
     parent::__construct();
     $this->orders = new GiftVoucherOrderRepository($connections);
-    $this->orderForms = new VoucherOrderFormFactory();
+    $this->orderForms = new VoucherOrderFormFactory($translator);
   }
 
   /**
@@ -134,7 +134,13 @@ final class VoucherPresenter extends BasePresenter
           'locale' => $locale,
         ]);
       } catch (DomainException $error) {
-        $form->addError($error->getMessage());
+        $errorKey = match ($error->getMessage()) {
+          $this->translator->translate('voucher.errors.contactInvalid', [], 'messages', 'sk') => 'contactInvalid',
+          $this->translator->translate('voucher.errors.unavailable', [], 'messages', 'sk') => 'unavailable',
+          default => 'requestFailed',
+        };
+
+        $form->addError((string) $this->translator->translate('messages.voucher.errors.' . $errorKey));
 
         return;
       }

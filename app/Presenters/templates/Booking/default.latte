@@ -62,6 +62,7 @@
     data-min-nights="{$minimumNights}"
     data-voucher-check-url="{link checkVoucher, locale => $locale}"
     data-closed-label="{_'messages.booking.calendar.closed'}"
+    data-messages="{$bookingMessages}"
     data-locale="{$locale}"
     aria-label="{_'messages.booking.calendar.label'}">
     <h2>{_'messages.booking.calendar.title'}</h2>
@@ -161,7 +162,7 @@
   <script src="/assets/js/turnstile-protection.js?v=20261130-1" defer></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script>
   {/if}
-  <script src="/assets/js/booking-calendar.js?v=20261129-blackouts" defer></script>
-  <script src="/assets/js/booking-quote.js?v=20261124-2" defer></script>
-  <script src="/assets/js/booking-voucher.js?v=20261124-2" defer></script>
+  <script src="/assets/js/booking-calendar.js?v=20261202-i18n" defer></script>
+  <script src="/assets/js/booking-quote.js?v=20261202-i18n" defer></script>
+  <script src="/assets/js/booking-voucher.js?v=20261202-i18n" defer></script>
 {/block}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Forms;
 
+use Contributte\Translation\Translator;
 use Nette\Application\UI\Form;
 
 /**
@@ -11,47 +12,52 @@ use Nette\Application\UI\Form;
  */
 final class BookingFormFactory extends FormFactory
 {
+  public function __construct(private readonly Translator $translator)
+  {
+  }
+
   /**
    * @param string $locale Language of visible labels.
    * @return Form Guest reservation request form.
    */
   public function create(string $locale = 'sk'): Form
   {
-    $form = parent::create();
-    $en = $locale === 'en';
+    $this->translator->setLocale($locale);
+    $t = fn (string $key): string => (string) $this->translator->translate('messages.booking.form.' . $key);
+    $form = $this->createWithProtection($t('expired'));
     $form->addHidden('arrival_date')
-      ->setRequired($en ? 'Select an arrival date in the calendar.' : 'Vyberte dátum príchodu v kalendári.');
+      ->setRequired($t('arrivalRequired'));
     $form->addHidden('departure_date')
-      ->setRequired($en ? 'Select a departure date in the calendar.' : 'Vyberte dátum odchodu v kalendári.');
+      ->setRequired($t('departureRequired'));
     // Extras are optional. Prices are always recalculated on the server.
-    $form->addCheckbox('wellness', $en ? 'Wellness (per night)' : 'Wellness (za noc)');
-    $form->addCheckbox('breakfast', $en ? 'Breakfast basket (per night)' : 'Raňajkový kôš (za noc)');
-    $form->addCheckbox('romance', $en ? 'Romantic surprise (once)' : 'Romantické prekvapenie (jednorazovo)');
-    $form->addInteger('frizzante', $en ? 'Frizzante bottles' : 'Frizzante – počet fliaš')
+    $form->addCheckbox('wellness', $t('wellness'));
+    $form->addCheckbox('breakfast', $t('breakfast'));
+    $form->addCheckbox('romance', $t('romance'));
+    $form->addInteger('frizzante', $t('frizzante'))
       ->setDefaultValue(0)
-      ->addRule(Form::Range, $en ? 'Choose 0 to 20 bottles.' : 'Zvoľte 0 až 20 fliaš.', [0, 20])
+      ->addRule(Form::Range, $t('frizzanteRange'), [0, 20])
       ->setHtmlAttribute('min', 0)
       ->setHtmlAttribute('max', 20);
-    $form->addInteger('canvas_bag', $en ? 'Canvas bags' : 'Plátené tašky – počet kusov')
+    $form->addInteger('canvas_bag', $t('canvasBag'))
       ->setDefaultValue(0)
-      ->addRule(Form::Range, $en ? 'Choose 0 to 20 bags.' : 'Zvoľte 0 až 20 tašiek.', [0, 20])
+      ->addRule(Form::Range, $t('canvasBagRange'), [0, 20])
       ->setHtmlAttribute('min', 0)
       ->setHtmlAttribute('max', 20);
-    $form->addText('voucher_code', $en ? 'Gift voucher code (optional)' : 'Kód darčekového poukazu (nepovinné)')
+    $form->addText('voucher_code', $t('voucherCode'))
       ->setMaxLength(8)
       ->setHtmlAttribute('autocomplete', 'off');
-    $form->addText('guest_name', ($en ? 'Full name' : 'Meno a priezvisko'))
-      ->setRequired('Zadajte meno.')
+    $form->addText('guest_name', $t('guestName'))
+      ->setRequired($t('guestNameRequired'))
       ->setMaxLength(200);
-    $form->addEmail('guest_email', ($en ? 'Email' : 'E-mail'))
-      ->setRequired('Zadajte e-mail.')
+    $form->addEmail('guest_email', $t('guestEmail'))
+      ->setRequired($t('guestEmailRequired'))
       ->setMaxLength(254);
-    $form->addText('guest_phone', ($en ? 'Phone (optional)' : 'Telefón (nepovinné)'))
+    $form->addText('guest_phone', $t('guestPhone'))
       ->setMaxLength(60)
       ->setHtmlType('tel');
-    $form->addTextArea('guest_note', ($en ? 'Note (optional)' : 'Poznámka (nepovinné)'))
+    $form->addTextArea('guest_note', $t('guestNote'))
       ->setMaxLength(5000);
-    $form->addSubmit('send', ($en ? 'Send request' : 'Odoslať žiadosť'))
+    $form->addSubmit('send', $t('send'))
       ->setHtmlAttribute('class', 'button');
     return $form;
   }

@@ -13,6 +13,14 @@
   if (!form || !calendar || !(code instanceof HTMLInputElement) || !status || !details) return;
 
   const isEnglish = calendar.dataset.locale === 'en';
+  const messages = JSON.parse(calendar.dataset.messages || '{}');
+  const t = (key, values = {}) => (messages[key] || key).replace(/\{(\w+)\}/g,
+    (_, name) => String(values[name] ?? ''));
+  const plural = (name, count) => {
+    const kind = new Intl.PluralRules(isEnglish ? 'en' : 'sk').select(count);
+    const suffix = kind === 'one' ? 'One' : kind === 'few' ? 'Few' : 'Many';
+    return t(name + suffix, { count });
+  };
   const fields = ['wellness', 'breakfast', 'romance', 'frizzante', 'canvas_bag'];
   let requestId = 0;
   let timer;
@@ -23,16 +31,11 @@
     form.dataset.voucherValid = voucher ? 'true' : 'false';
     form.dataset.voucherExpires = voucher ? voucher.expires : '';
     if (minimumText) {
-      minimumText.textContent = voucher
-        ? (isEnglish ? `Voucher stay: exactly ${voucher.nights} ${voucher.nights === 1 ? 'night' : 'nights'}.`
-          : `Pobyt podľa poukazu: presne ${voucher.nights} ${voucher.nights === 1 ? 'noc' : voucher.nights < 5 ? 'noci' : 'nocí'}.`)
-        : standardMinimum;
+      minimumText.textContent = voucher ? plural('voucherStay', voucher.nights) : standardMinimum;
     }
 
     if (intro) {
-      intro.textContent = voucher
-        ? (isEnglish ? 'Services covered by your prepaid voucher:' : 'Služby zahrnuté v predplatenom poukaze:')
-        : standardIntro;
+      intro.textContent = voucher ? t('includedServicesIntro') : standardIntro;
     }
 
     for (const name of fields) {
@@ -55,11 +58,7 @@
     }
 
     if (voucher) {
-      const nightLabel = isEnglish ? (voucher.nights === 1 ? 'night' : 'nights') :
-        (voucher.nights === 1 ? 'noc' : voucher.nights < 5 ? 'noci' : 'nocí');
-      details.textContent = isEnglish
-        ? `Voucher: exactly ${voucher.nights} ${nightLabel}. Included services are locked.`
-        : `Poukaz: presne ${voucher.nights} ${nightLabel}. Zahrnuté služby nie je možné meniť.`;
+      details.textContent = plural('voucherDetails', voucher.nights);
       details.hidden = false;
     } else {
       details.textContent = '';
@@ -84,17 +83,15 @@
       if (id !== requestId || code.value.trim().toUpperCase() !== value) return;
       if (!result.valid || !Number.isInteger(result.nights) || result.nights < 1 || result.nights > 30 || !/^\d{4}-\d{2}-\d{2}$/.test(result.expires)) {
         applyVoucher(null);
-        showStatus(isEnglish ? 'Voucher is invalid, expired or already used.' :
-          'Poukaz je neplatný, expirovaný alebo už použitý.', true);
+        showStatus(t('voucherInvalid'), true);
         return;
       }
       applyVoucher(result);
-      showStatus(isEnglish ? 'Voucher verified.' : 'Poukaz bol overený.');
+      showStatus(t('voucherVerified'));
     } catch (_) {
       if (id !== requestId) return;
       applyVoucher(null);
-      showStatus(isEnglish ? 'Voucher cannot be verified right now.' :
-        'Poukaz sa momentálne nepodarilo overiť.', true);
+      showStatus(t('voucherCheckFailed'), true);
     }
   }
 
@@ -104,15 +101,14 @@
     applyVoucher(null);
     const value = code.value.trim().toUpperCase();
     if (!value) { showStatus(''); return; }
-    showStatus(isEnglish ? 'Checking voucher…' : 'Overujem poukaz…');
+    showStatus(t('voucherChecking'));
     timer = setTimeout(() => verify(id, value), 350);
   }
 
   form.addEventListener('submit', (event) => {
     if (code.value.trim() && form.dataset.voucherValid !== 'true') {
       event.preventDefault();
-      showStatus(isEnglish ? 'Enter a valid voucher before submitting.' :
-        'Pred odoslaním zadajte platný poukaz.', true);
+      showStatus(t('voucherRequired'), true);
       code.focus();
     }
   });
