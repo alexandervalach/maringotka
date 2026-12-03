@@ -76,15 +76,20 @@
   });
 
   const currentPath = window.location.pathname.replace(/\/$/, '') || '/';
+  let activeLink = null;
+  let activePathLength = 0;
   for (const link of navigation.querySelectorAll('a')) {
     const path = new URL(link.href).pathname.replace(/\/$/, '') || '/';
     const isExact = !link.hash && currentPath === path;
     const isSection = !link.hash && path !== '/admin' && currentPath.startsWith(path + '/');
 
-    if (isExact || isSection) {
-      link.setAttribute('aria-current', 'page');
+    if ((isExact || isSection) && path.length > activePathLength) {
+      activeLink = link;
+      activePathLength = path.length;
     }
   }
+
+  activeLink?.setAttribute('aria-current', 'page');
 
   update();
   sidebar.classList.add('admin-sidebar--ready');
