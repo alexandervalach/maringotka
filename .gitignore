@@ -15,4 +15,8 @@
 *.DS_Store
 www/assets/images/media/upload*
 tests/Unit/output/
-
+/config/production.local.php
+.htaccess
+*.dump
+maringotka_schema.sql
+php-check.php
