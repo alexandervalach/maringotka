@@ -2,9 +2,15 @@
 <main id="main" class="inner-page container legal-page">
   <p class="eyebrow inner-eyebrow">Maringotka na Závadke</p>
   <h1>{_'messages.legal.terms.title'}</h1>
+  <p class="page-lead">{_'messages.legal.terms.intro'}</p>
   <section class="info-card">
     <h2>{_'messages.legal.terms.operatorTitle'}</h2>
-    <p>{_'messages.legal.terms.operatorText'}</p>
+    <p><strong>{_'messages.legal.operator.tradeNameLabel'}:</strong> {_'messages.legal.operator.tradeName'}</p>
+    <p><strong>{_'messages.legal.operator.registeredAddressLabel'}:</strong> {_'messages.legal.operator.registeredAddress'}</p>
+    <p><strong>{_'messages.legal.operator.icoLabel'}:</strong> {_'messages.legal.operator.ico'}</p>
+    <p><strong>{_'messages.legal.operator.responsiblePersonLabel'}:</strong> {_'messages.legal.operator.responsiblePerson'}</p>
+    <p><strong>{_'messages.legal.operator.establishmentLabel'}:</strong> {_'messages.legal.operator.establishment'}</p>
+    <p><strong>{_'messages.legal.operator.establishmentAddressLabel'}:</strong> {_'messages.legal.operator.establishmentAddress'}</p>
     <p><a href="{$paths['contact']}">{_'messages.navigation.contact'}</a></p>
     <h2>{_'messages.legal.terms.reservationsTitle'}</h2>
     <p>{_'messages.legal.terms.reservationsText'}</p>
@@ -18,6 +24,8 @@
     <p>{_'messages.legal.terms.claimsText'}</p>
     <h2>{_'messages.legal.terms.privacyTitle'}</h2>
     <p>{_'messages.legal.terms.privacyText'} <a href="{$paths['privacy']}">{_'messages.legal.privacy.title'}</a>.</p>
+    <h2>{_'messages.legal.terms.turnstileTitle'}</h2>
+    <p>{_'messages.legal.terms.turnstileText'} <a href="https://www.cloudflare.com/en-gb/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer">{_'messages.legal.turnstileLink'}</a>.</p>
   </section>
 </main>
 {/block}

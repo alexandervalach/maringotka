@@ -174,27 +174,19 @@ a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px soli
 .page-lead { max-width: var(--reading-width); margin: 0 0 var(--s6); color: #546456; font-size: clamp(1.05rem, 1.45vw, 1.25rem); line-height: 1.8; }
 .info-card, .place-card { padding: var(--s5); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .info-card h2, .place-card h2 { margin: 0 0 var(--s3); font-size: 1.35rem; }
+.info-card p, .place-card p { max-width: var(--reading-width); margin: 0; color: var(--muted); }
 
-.info-card p, .place-card p { 
-  max-width: var(--reading-width); 
-  margin: 0; 
-  color: var(--muted); 
-}
-
-.legal-page h1,
-.legal-page .page-lead,
-.legal-page .info-card p {
+.inner-page.legal-page > .page-lead,
+.inner-page.legal-page > .info-card > p {
   max-width: none;
+  text-align: justify;
 }
-
-.legal-page .info-card p + h2 {
-  margin-top: var(--s5);
-}
-
-.legal-page .info-card p + p {
+.inner-page.legal-page > .info-card > p + p {
   margin-top: var(--s3);
 }
-
+.inner-page.legal-page > .info-card > p + h2 {
+  margin-top: var(--s5);
+}
 
 .gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); }
 .gallery-tile { display: grid; place-items: center; aspect-ratio: 4/3; border-radius: var(--radius); background: linear-gradient(135deg, #c5cfbc, #e6d7bc); color: var(--forest); font-size: 1.25rem; font-weight: 700; }
@@ -215,15 +207,6 @@ a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px soli
 .cms-form .legal-confirmation label { display: inline; margin: 0; font-weight: 600; }
 .cms-form .legal-confirmation input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin-right: .4rem; accent-color: var(--forest); vertical-align: middle; }
 .cms-form .legal-confirmation p { margin: .35rem 0 .75rem 1.5rem; }
-
-.cms-form .legal-confirmation.required label::after,
-.cms-form .legal-confirmation label.required::after,
-.cms-form .legal-confirmation input[required] + label::after {
-  content: " *";
-  color: #b42318;
-}
-
-.voucher-card .cms-form .legal-confirmation:first-of-type { margin-top: var(--s5); }
 
 .site-footer a[href="#top"] {
   display: grid;
@@ -378,14 +361,6 @@ body { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column;
 .cms-form .button { 
   margin-top: var(--s5); 
   cursor: pointer; 
-}
-
-.booking-form label:has(+ input:required)::after,
-.voucher-card .cms-form label:has(+ input:required)::after,
-.booking-form input:required + label::after,
-.voucher-card .cms-form input:required + label::after {
-  content: " *";
-  color: #b42318;
 }
 
 .cms-form-errors { color: #a12828; }
@@ -1006,3 +981,12 @@ body { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column;
 .booking-calendar-day.is-closed:disabled { cursor: not-allowed; }
 .booking-calendar-day.is-closed:not(:disabled) { cursor: pointer; }
 .booking-calendar-closed-swatch { display: inline-block; width: 1.1rem; height: 1.1rem; background: #e3e5e7; border: 1px solid #c6cbd0; border-radius: .2rem; margin-left: 1rem; flex: 0 0 auto; }
+
+/* Public booking page: full-width layout with a compact introduction. */
+.booking-page { width: calc(100% - clamp(2rem, 6vw, 5rem)); padding-top: var(--s5); }
+.booking-page h1 { max-width: none; margin: var(--s2) 0 var(--s4); }
+.booking-page .page-lead { max-width: none; margin-bottom: var(--s5); line-height: 1.55; }
+.booking-page .page-lead > span,
+.booking-page .page-lead > strong { display: block; }
+.booking-page .booking-calendar { margin-top: 0; }
+.booking-page .booking-calendar h2 { margin-top: 0; }
