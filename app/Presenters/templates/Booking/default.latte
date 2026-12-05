@@ -2,8 +2,17 @@
 <main id="main" class="inner-page container">
   <p class="eyebrow inner-eyebrow">Maringotka na Závadke</p>
   <h1>{_'messages.booking.requestTitle'}</h1>
-  <p class="page-lead">{if $requestSubmitted}{_'messages.booking.leadSubmitted'}{else}{_'messages.booking.leadForm'}{/if}</p>
-  <p n:if="!$requestSubmitted" data-booking-minimum>{_'messages.booking.minimumNights'} {$minimumNights}.</p>
+
+  <p class="page-lead">
+    {if $requestSubmitted}
+      {_'messages.booking.leadSubmitted'}
+    {else}
+      <span>{_'messages.booking.leadForm'}</span>
+      <span>{_'messages.booking.calendar.instructions'}</span>
+      <strong data-booking-minimum>{_'messages.booking.minimumNights'} {$minimumNights}.</strong>
+    {/if}
+  </p>
+
   {if $requestSubmitted}
     <section class="booking-confirmation" aria-labelledby="booking-confirmation-heading">
       <div class="booking-confirmation__heading">
@@ -66,9 +75,6 @@
     data-locale="{$locale}"
     aria-label="{_'messages.booking.calendar.label'}">
     <h2>{_'messages.booking.calendar.title'}</h2>
-    <p class="booking-calendar-intro">
-      {_'messages.booking.calendar.instructions'}
-    </p>
     <div class="booking-calendar-intervals" hidden>
       {foreach $blockedIntervals as $interval}
         <span data-start="{$interval['start']}" data-end="{$interval['end']}"></span>
@@ -170,7 +176,7 @@
   <script src="/assets/js/turnstile-protection.js?v=20261130-1" defer></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script>
   {/if}
-  <script src="/assets/js/booking-calendar.js?v=20261202-i18n" defer></script>
+  <script src="/assets/js/booking-calendar.js?v=20261205-checkout-limit" defer></script>
   <script src="/assets/js/booking-quote.js?v=20261202-i18n" defer></script>
   <script src="/assets/js/booking-voucher.js?v=20261202-i18n" defer></script>
 {/block}
