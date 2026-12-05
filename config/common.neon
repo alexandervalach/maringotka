@@ -44,3 +44,5 @@ services:
   - App\Forms\MailTemplateFormFactory
   - App\Model\BookingBlackoutRepository
   - App\Presenters\BookingBlackoutPresenter
+  - App\Model\BookingHorizonRepository
+  - App\Presenters\BookingSettingsPresenter

@@ -1,0 +1,28 @@
+{layout '../@admin.latte'}
+{block pageTitle}Nastavenia rezervácií{/block}
+
+{block content}
+<main id="main" class="container inner-page cms-editor">
+  <section class="info-card">
+    <h1>Nastavenia rezervácií</h1>
+    <p class="page-lead">Nastavte posledný deň, v ktorý ešte môže hosť prenocovať. Odchod po tejto noci je povolený nasledujúci deň, nie však o deň neskôr.</p>
+    <p>Aktuálna posledná povolená noc: <strong>{$effectiveLastNightDate|date:'d.m.Y'}</strong>.</p>
+    <p>Napríklad pri limite 30. 6. 2027 je možné prenocovať z 30. 6. na 1. 7. 2027; odchod 2. 7. 2027 už povolený nie je.</p>
+    {if $latestNightDate === null}
+      <p>Nie je nastavený vlastný dátum. Platí obmedzenie na nasledujúcich 12 kalendárnych mesiacov.</p>
+    {/if}
+
+    {include '../_adminFlashes.latte'}
+    <div class="cms-form">
+      {form limitForm}
+        <ul class="cms-form-errors" n:if="$form->hasErrors()">
+          <li n:foreach="$form->getErrors() as $error">{$error}</li>
+        </ul>
+        {label latest_night_date /}
+        {input latest_night_date}
+        {input save}
+      {/form}
+    </div>
+  </section>
+</main>
+{/block}

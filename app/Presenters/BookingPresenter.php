@@ -10,6 +10,7 @@ use App\Infrastructure\Security\PublicRequestLimiter;
 use App\Localization\SupportedLocales;
 use App\Model\BookingRepository;
 use App\Model\BookingBlackoutRepository;
+use App\Model\BookingHorizonRepository;
 use App\Model\GiftVoucherRepository;
 use App\Model\BookingPriceCalculator;
 use App\Model\BookingUnavailableException;
@@ -38,6 +39,7 @@ final class BookingPresenter extends BasePresenter
     private readonly Translator $translator,
     private readonly BookingRepository $bookings,
     private readonly BookingBlackoutRepository $blackouts,
+    private readonly BookingHorizonRepository $horizon,
     private readonly PricingRepository $pricing,
     private readonly BookingFormFactory $forms,
     private readonly GiftVoucherRepository $vouchers,
@@ -127,7 +129,7 @@ final class BookingPresenter extends BasePresenter
     
     // Only future blocking stays are exposed; no guest information is returned.
     $today = new \DateTimeImmutable('today');
-    $calendarEnd = $today->modify('first day of this month')->modify('+12 months');
+    $calendarEnd = new \DateTimeImmutable($this->horizon->effectiveCheckoutDate());
     $this->template->add('calendarToday', $today->format('Y-m-d'));
     $this->template->add('calendarUntil', $calendarEnd->format('Y-m-d'));
     
@@ -180,10 +182,10 @@ final class BookingPresenter extends BasePresenter
         $voucherCode = strtoupper(trim((string) ($values['voucher_code'] ?? '')));
 
         if ($voucherCode === '') {
-          BookingRepository::validateStay($arrival, $departure, $minimum);
+          BookingRepository::validateStay($arrival, $departure, $minimum, $this->horizon->effectiveCheckoutDate());
         } else {
           // The voucher's exact night count and validity are checked under a row lock.
-          BookingRepository::validateStay($arrival, $departure, 1);
+          BookingRepository::validateStay($arrival, $departure, 1, $this->horizon->effectiveCheckoutDate());
         }
 
         if ($this->blackouts->overlaps($arrival, $departure) || $this->bookings->isOccupied($arrival, $departure)) {

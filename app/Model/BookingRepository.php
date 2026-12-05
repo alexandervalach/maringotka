@@ -18,7 +18,7 @@ final class BookingRepository extends Repository
   /**
    * @param ConnectionFactory $connections Project database connection.
    */
-  public function __construct(ConnectionFactory $connections)
+  public function __construct(ConnectionFactory $connections, private readonly BookingHorizonRepository $horizon)
   {
     parent::__construct($connections->createExplorer(), 'booking_requests');
   }
@@ -82,7 +82,7 @@ final class BookingRepository extends Repository
    * @param int $minimumNights Minimum number of nights from pricing settings.
    * @return void
    */
-  public static function validateStay(string $arrival, string $departure, int $minimumNights): void
+  public static function validateStay(string $arrival, string $departure, int $minimumNights, ?string $latestCheckout = null): void
   {
     $start = DateTimeImmutable::createFromFormat('!Y-m-d', $arrival);
     $end = DateTimeImmutable::createFromFormat('!Y-m-d', $departure);
@@ -97,9 +97,12 @@ final class BookingRepository extends Repository
 
     // The public calendar displays twelve months, including the current month.
     // Checkout on the first day after that window is allowed.
-    $calendarUntil = (new DateTimeImmutable('first day of this month'))->modify('+12 months');
+    $calendarUntil = $latestCheckout !== null
+      ? new DateTimeImmutable(BookingHorizonRepository::validateDate($latestCheckout))
+      : (new DateTimeImmutable('first day of this month'))->modify('+12 months');
+    
     if ($start >= $calendarUntil || $end > $calendarUntil) {
-      throw new InvalidArgumentException('Zvoľte termín v rámci nasledujúcich 12 kalendárnych mesiacov.');
+      throw new InvalidArgumentException('Deň odchodu prekračuje povolený termín rezervácií.');
     }
 
     $nights = (int) $start->diff($end)->format('%r%a');
@@ -123,7 +126,7 @@ final class BookingRepository extends Repository
       throw new InvalidArgumentException('Unsupported booking locale.');
     }
 
-    self::validateStay($values['arrival_date'], $values['departure_date'], $minimumNights);
+    self::validateStay($values['arrival_date'], $values['departure_date'], $minimumNights, $this->horizon->effectiveCheckoutDate());
    
     if ($quote['arrival'] !== $values['arrival_date'] || $quote['departure'] !== $values['departure_date']
       || $quote['total_cents'] < 0
@@ -257,7 +260,7 @@ final class BookingRepository extends Repository
         throw new InvalidArgumentException('Poukaz má neplatný počet nocí.');
       }
 
-      self::validateStay($values['arrival_date'], $values['departure_date'], $nights);
+      self::validateStay($values['arrival_date'], $values['departure_date'], $nights, $this->horizon->effectiveCheckoutDate());
       $start = new DateTimeImmutable($values['arrival_date']);
       $end = new DateTimeImmutable($values['departure_date']);
 

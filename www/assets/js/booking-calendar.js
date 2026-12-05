@@ -30,6 +30,13 @@
   const voucherExpiry = () => form.dataset.voucherExpires || ''; 
   const today = calendar.dataset.today;
   const until = calendar.dataset.until;
+
+  const [firstYear, firstMonthNumber] = today.slice(0, 7).split('-').map(Number);
+  const lastNightUtc = new Date(Date.parse(`${until}T00:00:00Z`) - 86400000);
+  const lastYear = lastNightUtc.getUTCFullYear();
+  const lastMonthNumber = lastNightUtc.getUTCMonth() + 1;
+  const lastMonthIndex = Math.max(0, (lastYear - firstYear) * 12 + lastMonthNumber - firstMonthNumber);
+  
   const intervals = Array.from(calendar.querySelectorAll('[data-start][data-end]'))
     .map((item) => ({ start: item.dataset.start, end: item.dataset.end }));
   const closures = Array.from(calendar.querySelectorAll('[data-closure][data-start][data-end]'))
@@ -144,7 +151,7 @@
       month: 'long', year: 'numeric', timeZone: 'UTC',
     }).format(date);
     previous.disabled = monthIndex === 0;
-    next.disabled = monthIndex >= 11;
+    next.disabled = monthIndex >= lastMonthIndex;
     days.replaceChildren();
     const labels = t('weekdays').split(',');
     for (const label of labels) {
