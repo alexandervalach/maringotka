@@ -188,6 +188,10 @@ a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px soli
   margin-top: var(--s5);
 }
 
+.voucher-card {
+  margin-bottom: var(--s5);
+}
+
 .gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); }
 .gallery-tile { display: grid; place-items: center; aspect-ratio: 4/3; border-radius: var(--radius); background: linear-gradient(135deg, #c5cfbc, #e6d7bc); color: var(--forest); font-size: 1.25rem; font-weight: 700; }
 .gallery-tile:nth-child(3n + 2) { background: linear-gradient(135deg, #d8c3a7, #829785); }
