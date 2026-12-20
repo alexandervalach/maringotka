@@ -92,6 +92,14 @@ final class RouterFactory
       'presenter' => 'Booking', 'action' => 'checkVoucher', 'locale' => 'en',
     ]);
 
+    $router->addRoute('rezervacia/platba/<reference [a-f0-9]{48}>', [
+      'presenter' => 'BookingPayment', 'action' => 'default', 'locale' => 'sk',
+    ]);
+
+    $router->addRoute('en/booking/payment/<reference [a-f0-9]{48}>', [
+      'presenter' => 'BookingPayment', 'action' => 'default', 'locale' => 'en',
+    ]);
+
     foreach (PublicRoutes::PATHS as $action => $_) {
       foreach (SupportedLocales::CODES as $locale) {
         $router->addRoute(PublicRoutes::pathFor($action, $locale), [

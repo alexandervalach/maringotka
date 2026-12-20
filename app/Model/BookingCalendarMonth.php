@@ -74,7 +74,7 @@ final class BookingCalendarMonth
     return [
       'days' => $days,
       'agenda' => $agenda,
-      'pending' => count(array_filter($reservations, static fn (array $row): bool => $row['status'] === 'pending')),
+      'pending' => count(array_filter($reservations, static fn (array $row): bool => in_array($row['status'], ['pending', 'payment_pending', 'payment_review'], true))),
       'confirmed' => count(array_filter($reservations, static fn (array $row): bool => $row['status'] === 'confirmed')),
     ];
   }

@@ -133,12 +133,13 @@ final class BookingPaymentRepository
    * Do not present an amount or payment instructions for legacy bookings with no quote.
    *
    * @param int $bookingId Booking to inspect.
-   * @return array{status: string, paid_at: string|null, total_cents: int|null, variable_symbol: string}|null
+   * @return array{status: string, paid_at: string|null, total_cents: int|null, variable_symbol: string, online: bool}|null
    */
   public function forBooking(int $bookingId): ?array
   {
     $row = $this->database->query(
-      'SELECT b.created_at, b.price_total_cents, p.status, p.paid_at'
+      'SELECT b.created_at, b.price_total_cents, p.status, p.paid_at,'
+      . ' EXISTS (SELECT 1 FROM payment_attempts a WHERE a.booking_id = b.id) AS online_payment'
       . ' FROM booking_requests b LEFT JOIN booking_payments p ON p.booking_id = b.id'
       . ' WHERE b.id = ?',
       $bookingId,
@@ -160,6 +161,7 @@ final class BookingPaymentRepository
       'paid_at' => $paidAt === null ? null : ($paidAt instanceof \DateTimeInterface ? $paidAt->format(DATE_ATOM) : (string) $paidAt),
       'total_cents' => $row['price_total_cents'] === null ? null : (int) $row['price_total_cents'],
       'variable_symbol' => $variableSymbol,
+      'online' => in_array($row['online_payment'], [true, 1, '1', 't', 'true'], true),
     ];
   }
 
@@ -183,6 +185,7 @@ final class BookingPaymentRepository
       'INSERT INTO booking_payments (booking_id, status, paid_at, updated_at)'
       . ' SELECT id, ?, ' . ($paid ? 'CURRENT_TIMESTAMP' : 'NULL') . ', CURRENT_TIMESTAMP'
       . ' FROM booking_requests WHERE id = ? AND status = ? AND price_total_cents IS NOT NULL'
+      . ' AND NOT EXISTS (SELECT 1 FROM payment_attempts a WHERE a.booking_id = booking_requests.id)'
       . ' ON CONFLICT (booking_id) DO UPDATE SET status = EXCLUDED.status,'
       . ' paid_at = EXCLUDED.paid_at, updated_at = CURRENT_TIMESTAMP'
       . ' RETURNING booking_id',
@@ -239,6 +242,7 @@ final class BookingPaymentRepository
         'SELECT b.id FROM booking_requests b'
         . ' LEFT JOIN booking_payments p ON p.booking_id = b.id'
         . ' WHERE b.id = ? AND b.status = ? AND b.price_total_cents > 0'
+        . ' AND NOT EXISTS (SELECT 1 FROM payment_attempts a WHERE a.booking_id = b.id)'
         . ' AND (p.status IS NULL OR p.status = ?) FOR UPDATE OF b',
         $bookingId,
         'confirmed',

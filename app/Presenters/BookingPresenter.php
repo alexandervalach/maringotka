@@ -12,12 +12,14 @@ use App\Model\BookingRepository;
 use App\Model\BookingBlackoutRepository;
 use App\Model\BookingHorizonRepository;
 use App\Model\GiftVoucherRepository;
+use App\Model\OnlineBookingService;
 use App\Model\BookingPriceCalculator;
 use App\Model\BookingUnavailableException;
 use App\Model\PricingRepository;
 use App\Router\PublicRoutes;
 use Contributte\Translation\Translator;
 use InvalidArgumentException;
+use RuntimeException;
 use Nette\Application\UI\Form;
 
 /**
@@ -45,6 +47,7 @@ final class BookingPresenter extends BasePresenter
     private readonly GiftVoucherRepository $vouchers,
     private readonly TurnstileVerifier $turnstile,
     private readonly PublicRequestLimiter $limiter,
+    private readonly OnlineBookingService $onlineBookings,
   ) {
     parent::__construct();
   }
@@ -115,7 +118,7 @@ final class BookingPresenter extends BasePresenter
       'voucherStayOne', 'voucherStayFew', 'voucherStayMany', 'includedServicesIntro',
       'voucherDetailsOne', 'voucherDetailsFew', 'voucherDetailsMany', 'voucherInvalid',
       'voucherVerified', 'voucherCheckFailed', 'voucherChecking', 'voucherRequired',
-      'voucherNotice', 'standardNotice',
+      'voucherNotice', 'standardNotice', 'onlineNotice', 'onlineSend', 'requestSend',
     ];
     
     $messages = [];
@@ -146,6 +149,7 @@ final class BookingPresenter extends BasePresenter
     $siteKey = $this->turnstile->siteKey();
     $this->template->add('turnstileEnabled', $siteKey !== '');
     $this->template->add('turnstileSiteKey', $siteKey);
+    $this->template->add('onlineBookingEnabled', $this->onlineBookings->enabled());
     $this->template->add('requestSubmitted', $this->requestSubmitted);
     $this->template->add('submittedSummary', $this->submittedSummary);
   }
@@ -156,7 +160,7 @@ final class BookingPresenter extends BasePresenter
   protected function createComponentBookingForm(): Form
   {
     $locale = $this->getParameter('locale');
-    $form = $this->forms->create($locale === 'en' ? 'en' : 'sk');
+    $form = $this->forms->create($locale === 'en' ? 'en' : 'sk', $this->onlineBookings->enabled());
 
     $form->onSuccess[] = function (Form $form): void {
       $submitted = $this->getHttpRequest()->getPost('cf-turnstile-response');
@@ -213,6 +217,20 @@ final class BookingPresenter extends BasePresenter
             'frizzante' => (int) ($values['frizzante'] ?? 0),
             'canvas_bag' => (int) ($values['canvas_bag'] ?? 0),
           ]);
+          if ($this->onlineBookings->enabled()) {
+            try {
+              $redirectUrl = $this->onlineBookings->checkout($guestDetails, $minimum, $quote, (string) $this->getParameter('locale'));
+            } catch (BookingUnavailableException | InvalidArgumentException $error) {
+              throw $error;
+            } catch (RuntimeException $error) {
+              error_log('Online booking unavailable: ' . $error::class);
+              $form->addError((string) $this->translator->translate('messages.booking.payment.unavailable'));
+              return;
+            }
+
+            $this->redirectUrl($redirectUrl, 303);
+          }
+
           $token = $this->bookings->request($guestDetails, $minimum, $quote, (string) $this->getParameter('locale'));
         }
       } catch (BookingUnavailableException $error) {

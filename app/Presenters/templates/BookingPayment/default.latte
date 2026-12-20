@@ -1,0 +1,26 @@
+{block content}
+<main id="main" class="inner-page container">
+  <h1>{_'messages.booking.payment.title'}</h1>
+  <section class="booking-confirmation" aria-live="polite">
+    {if $state === 'confirmed'}
+      <h2>{_'messages.booking.payment.confirmedTitle'}</h2>
+      <p>{_'messages.booking.payment.confirmedText'}</p>
+    {elseif $state === 'closed'}
+      <h2>{_'messages.booking.payment.closedTitle'}</h2>
+      <p>{_'messages.booking.payment.closedText'}</p>
+    {elseif $state === 'review'}
+      <h2>{_'messages.booking.payment.reviewTitle'}</h2>
+      <p>{_'messages.booking.payment.reviewText'}</p>
+    {else}
+      <h2>{_'messages.booking.payment.pendingTitle'}</h2>
+      <p>{_'messages.booking.payment.pendingText'}</p>
+    {/if}
+    {if $state === 'pending' || $state === 'review'}
+      <a class="button" href="{$refreshUrl}">{_'messages.booking.payment.refresh'}</a>
+    {else}
+      <a class="button" href="{$paths['booking']}">{_'messages.navigation.booking'}</a>
+    {/if}
+    <p><a href="{$paths['contact']}">{_'messages.navigation.contact'}</a></p>
+  </section>
+</main>
+{/block}

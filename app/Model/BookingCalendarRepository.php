@@ -44,10 +44,12 @@ final class BookingCalendarRepository
       . ' p.status AS payment_status'
       . ' FROM booking_requests b'
       . ' LEFT JOIN booking_payments p ON p.booking_id = b.id'
-      . ' WHERE b.status IN (?, ?) AND b.arrival_date < ? AND b.departure_date > ?'
+      . ' WHERE b.status IN (?, ?, ?, ?) AND b.arrival_date < ? AND b.departure_date > ?'
       . ' ORDER BY b.arrival_date ASC, b.id ASC',
       'pending',
       'confirmed',
+      'payment_pending',
+      'payment_review',
       $nextMonthStart,
       $monthStart,
     )->fetchAll();
@@ -60,7 +62,7 @@ final class BookingCalendarRepository
       $end = $departure instanceof DateTimeInterface ? $departure->format('Y-m-d') : (string) $departure;
       $status = (string) $row['status'];
 
-      if (!in_array($status, ['pending', 'confirmed'], true)) {
+      if (!in_array($status, ['pending', 'confirmed', 'payment_pending', 'payment_review'], true)) {
         throw new RuntimeException('Neočakávaný stav rezervácie.');
       }
 

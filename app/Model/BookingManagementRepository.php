@@ -33,7 +33,7 @@ final class BookingManagementRepository extends Repository
    */
   public function page(string $status, string $search, ?int $before, ?int $after): array
   {
-    $allowed = ['', 'pending', 'confirmed', 'rejected', 'cancelled'];
+    $allowed = ['', 'pending', 'confirmed', 'rejected', 'cancelled', 'payment_pending', 'payment_review', 'payment_expired'];
 
     if (!in_array($status, $allowed, true)) {
       throw new InvalidArgumentException('Neznámy stav rezervácie.');

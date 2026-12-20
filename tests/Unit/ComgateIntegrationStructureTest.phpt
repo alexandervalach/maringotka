@@ -5,6 +5,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/bootstrap.php';
 
 use App\Router\RouterFactory;
+use App\Router\PublicRoutes;
 use Nette\Http\Request;
 use Nette\Http\UrlScript;
 use Tester\Assert;
@@ -27,3 +28,14 @@ $match = RouterFactory::createRouter()->match(new Request($url));
 Assert::type('array', $match);
 Assert::same('ComgateWebhook', $match['presenter']);
 Assert::same('default', $match['action']);
+
+$reference = str_repeat('a', 48);
+foreach (['sk', 'en'] as $locale) {
+  $path = PublicRoutes::bookingPaymentPath($locale, $reference);
+  $url = new UrlScript('https://example.invalid' . $path, '/index.php');
+  $match = RouterFactory::createRouter()->match(new Request($url));
+  Assert::type('array', $match);
+  Assert::same('BookingPayment', $match['presenter']);
+  Assert::same($locale, $match['locale']);
+  Assert::same($reference, $match['reference']);
+}

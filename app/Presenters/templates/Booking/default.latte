@@ -1,12 +1,12 @@
 {block content}
 <main id="main" class="inner-page container">
   <p class="eyebrow inner-eyebrow">Maringotka na Závadke</p>
-  <h1>{_'messages.booking.requestTitle'}</h1>
+  <h1>{if $onlineBookingEnabled && !$requestSubmitted}{_'messages.booking.payment.formTitle'}{else}{_'messages.booking.requestTitle'}{/if}</h1>
   <p class="page-lead">
     {if $requestSubmitted}
       {_'messages.booking.leadSubmitted'}
     {else}
-      <span>{_'messages.booking.leadForm'}</span>
+      <span>{if $onlineBookingEnabled}{_'messages.booking.payment.lead'}{else}{_'messages.booking.leadForm'}{/if}</span>
       <span>{_'messages.booking.calendar.instructions'}</span>
       <strong data-booking-minimum>{_'messages.booking.minimumNights'} {$minimumNights}.</strong>
     {/if}
@@ -106,6 +106,7 @@
         <p class="booking-voucher-status" data-voucher-status role="status" aria-live="polite"></p>
       </div>
       <section class="booking-quote" data-booking-quote
+        data-online-booking="{$onlineBookingEnabled ? '1' : '0'}"
         data-first-night="{$bookingPrices['first_night']}"
         data-additional-night="{$bookingPrices['additional_night']}"
         data-wellness="{$bookingPrices['wellness']}"
@@ -133,7 +134,7 @@
           <div><span>{_'messages.booking.quote.extras'}</span><strong data-quote-extras>–</strong></div>
           <div class="booking-quote__total"><span>{_'messages.booking.summary.estimatedTotal'}</span><strong data-quote-total>–</strong></div>
         </div>
-        <p class="booking-quote__notice">{_'messages.booking.quote.notice'}</p>
+        <p class="booking-quote__notice">{if $onlineBookingEnabled}{_'messages.booking.js.onlineNotice'}{else}{_'messages.booking.quote.notice'}{/if}</p>
       </section>
       <div class="booking-field">
         {label guest_name /}
@@ -175,6 +176,6 @@
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script>
   {/if}
   <script src="/assets/js/booking-calendar.js?v=20261205-last-night-limit" defer></script>
-  <script src="/assets/js/booking-quote.js?v=20261202-i18n" defer></script>
+  <script src="/assets/js/booking-quote.js?v=20261220-online-booking" defer></script>
   <script src="/assets/js/booking-voucher.js?v=20261202-i18n" defer></script>
 {/block}

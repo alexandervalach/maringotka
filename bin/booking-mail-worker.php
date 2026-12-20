@@ -484,10 +484,20 @@ SQL);
         $voucherCheck->execute([(int) $event['booking_id'], 'redeemed']);
         $redeemedVoucher = $voucherCheck->fetchColumn() !== false;
 
+        $onlineCheck = $pdo->prepare(
+          "SELECT 1 FROM payment_attempts WHERE booking_id = ? AND status IN ('paid', 'refund_pending', 'refunded') LIMIT 1",
+        );
+        $onlineCheck->execute([(int) $event['booking_id']]);
+        $onlinePaid = $onlineCheck->fetchColumn() !== false;
+
         if ($redeemedVoucher) {
           $paymentInstructions = $guestLocale === 'en'
             ? 'Your stay is prepaid with a gift voucher. No additional payment is required.'
             : 'Pobyt je uhradený darčekovým poukazom. Ďalšiu platbu neposielajte.';
+        } elseif ($onlinePaid) {
+          $paymentInstructions = $guestLocale === 'en'
+            ? 'Your online payment has been verified. No additional payment is required.'
+            : 'Platba cez Comgate bola overená. Ďalšiu platbu neposielajte.';
         } else {
           $paymentInstructions = BookingConfirmationEmailTemplate::paymentInstructions(
             $settings,

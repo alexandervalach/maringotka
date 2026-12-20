@@ -31,6 +31,7 @@ $environment = [
   'COMGATE_MERCHANT' => $credentials->merchant,
   'COMGATE_SECRET' => $credentials->secret,
   'COMGATE_TEST_MODE' => '1',
+  'APP_ENV' => 'testing',
 ];
 
 $originalEnvironment = [];
@@ -40,20 +41,21 @@ foreach ($environment as $key => $value) {
   putenv($key . '=' . $value);
 }
 
-try {
+/** @return array{int, int, string, string} */
+function comgateBookingFixture(PDO $pdo, string $arrival, string $departure): array
+{
   $booking = $pdo->prepare(
     "INSERT INTO booking_requests (
       arrival_date, departure_date, guest_name, guest_email,
       status, cancellation_token_hash, price_quote, price_total_cents
     ) VALUES (
-      '2999-07-01', '2999-07-03', 'Test Comgate', 'test@example.invalid',
+      :arrival, :departure, 'Test Comgate', 'test@example.invalid',
       'payment_pending', :token, '{}'::jsonb, 15900
     ) RETURNING id"
   );
-
-  $booking->execute(['token' => bin2hex(random_bytes(32))]);
+  $booking->execute(['token' => bin2hex(random_bytes(32)), 'arrival' => $arrival, 'departure' => $departure]);
   $bookingId = (int) $booking->fetchColumn();
-  $reference = bin2hex(random_bytes(12));
+  $reference = bin2hex(random_bytes(24));
 
   $attempt = $pdo->prepare(
     "INSERT INTO payment_attempts (
@@ -68,9 +70,9 @@ try {
     'reference' => $reference,
     'idempotency' => bin2hex(random_bytes(32)),
   ]);
-  
+
   $attemptId = (int) $attempt->fetchColumn();
-  $transactionId = 'STAGE2-' . $attemptId . '-TEST';
+  $transactionId = 'STAGE3-' . $attemptId . '-TEST';
 
   $pdo->prepare(
     "UPDATE payment_attempts SET status = 'pending', provider_trans_id = :transaction_id
@@ -79,9 +81,14 @@ try {
 
   $pdo->prepare(
     "INSERT INTO booking_payment_holds (booking_id, payment_attempt_id, expires_at)
-    VALUES (:booking, :attempt, now() + interval '30 minutes')"
-  )->execute(['booking' => $bookingId, 'attempt' => $attemptId]);
+    SELECT booking_id, id, expires_at FROM payment_attempts WHERE id = :attempt"
+  )->execute(['attempt' => $attemptId]);
 
+  return [$bookingId, $attemptId, $reference, $transactionId];
+}
+
+try {
+  [$bookingId, $attemptId, $reference, $transactionId] = comgateBookingFixture($pdo, '2999-07-01', '2999-07-03');
   $repository = new ComgatePaymentRepository($factory, $pdo);
   $expected = $repository->findExpectation($transactionId);
   Assert::type(PaymentExpectation::class, $expected);
@@ -144,11 +151,48 @@ try {
 
   $status = $pdo->prepare('SELECT status FROM booking_requests WHERE id = :id');
   $status->execute(['id' => $bookingId]);
-  Assert::same('payment_pending', $status->fetchColumn());
+  Assert::same('confirmed', $status->fetchColumn());
 
   $status = $pdo->prepare('SELECT status FROM payment_attempts WHERE id = :id');
   $status->execute(['id' => $attemptId]);
-  Assert::same('pending', $status->fetchColumn());
+  Assert::same('paid', $status->fetchColumn());
+
+  $hold = $pdo->prepare('SELECT status FROM booking_payment_holds WHERE payment_attempt_id = ?');
+  $hold->execute([$attemptId]);
+  Assert::same('consumed', $hold->fetchColumn());
+
+  $ledger = $pdo->prepare('SELECT status FROM booking_payments WHERE booking_id = ?');
+  $ledger->execute([$bookingId]);
+  Assert::same('paid', $ledger->fetchColumn());
+
+  $mail = $pdo->prepare("SELECT event_type || ':' || recipient_type FROM booking_mail_outbox WHERE booking_id = ? ORDER BY event_type, recipient_type");
+  $mail->execute([$bookingId]);
+  Assert::same(['confirmed:admin', 'confirmed:guest', 'paid:guest'], $mail->fetchAll(PDO::FETCH_COLUMN));
+
+  [$closedBooking, $closedAttempt, $closedReference, $closedTransaction] = comgateBookingFixture($pdo, '2999-07-04', '2999-07-06');
+  $closedExpected = $repository->findExpectation($closedTransaction);
+  Assert::type(PaymentExpectation::class, $closedExpected);
+  $pending = array_replace($verified, [
+    'transId' => $closedTransaction,
+    'refId' => $closedReference,
+    'status' => 'PENDING',
+  ]);
+
+  $repository->recordVerified($closedExpected, $pending, 'PENDING', 'reconcile');
+  $hold->execute([$closedAttempt]);
+  Assert::same('active', $hold->fetchColumn());
+
+  $cancelled = array_replace($pending, ['status' => 'CANCELLED']);
+  $repository->recordVerified($closedExpected, $cancelled, 'CANCELLED', 'reconcile');
+  $hold->execute([$closedAttempt]);
+  Assert::same('released', $hold->fetchColumn());
+  $status = $pdo->prepare('SELECT status FROM booking_requests WHERE id = ?');
+  $status->execute([$closedBooking]);
+  Assert::same('payment_expired', $status->fetchColumn());
+  $ledger->execute([$closedBooking]);
+  Assert::false($ledger->fetchColumn());
+  $mail->execute([$closedBooking]);
+  Assert::same([], $mail->fetchAll(PDO::FETCH_COLUMN));
 
   $pdo->exec('SET CONSTRAINTS ALL IMMEDIATE');
 } finally {

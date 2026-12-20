@@ -18,6 +18,7 @@ final readonly class PaymentIntent
     public string $payerName,
     public string $label,
     public string $locale = 'sk',
+    public ?string $returnUrl = null,
   ) {
     if (preg_match('/\A[A-Za-z0-9._-]{1,48}\z/D', $reference) !== 1) {
       throw new InvalidArgumentException('Invalid payment reference.');
@@ -43,6 +44,15 @@ final readonly class PaymentIntent
     if (!in_array($locale, ['sk', 'en'], true)) {
       throw new InvalidArgumentException('Unsupported Comgate locale.');
     }
+
+    if ($returnUrl !== null && (strlen($returnUrl) > 2048
+      || !filter_var($returnUrl, FILTER_VALIDATE_URL)
+      || parse_url($returnUrl, PHP_URL_SCHEME) !== 'https'
+      || parse_url($returnUrl, PHP_URL_USER) !== null
+      || parse_url($returnUrl, PHP_URL_PASS) !== null
+      || parse_url($returnUrl, PHP_URL_FRAGMENT) !== null)) {
+      throw new InvalidArgumentException('Invalid payment return URL.');
+    }
   }
 
   /**
@@ -50,7 +60,7 @@ final readonly class PaymentIntent
    */
   public function toCreatePayload(bool $test): array
   {
-    return [
+    $payload = [
       'test' => $test,
       'country' => 'SK',
       'price' => $this->amountCents,
@@ -65,6 +75,16 @@ final readonly class PaymentIntent
       'lang' => $this->locale,
       'expirationTime' => '30m',
       'dynamicExpiration' => false,
+      'chargeUnregulatedCardFees' => false,
+      'enableApplePayGooglePay' => true,
     ];
+
+    if ($this->returnUrl !== null) {
+      $payload['url_paid'] = $this->returnUrl;
+      $payload['url_cancelled'] = $this->returnUrl;
+      $payload['url_pending'] = $this->returnUrl;
+    }
+
+    return $payload;
   }
 }

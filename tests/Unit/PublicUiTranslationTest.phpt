@@ -20,6 +20,8 @@ foreach (['sk' => 'Meno a priezvisko', 'en' => 'Full name'] as $locale => $name)
   Assert::contains($name, (string) $booking['guest_name']->getLabel());
   Assert::contains($locale === 'en' ? 'Send request' : 'Odoslať žiadosť',
     (string) $booking['send']->getControl());
+  $online = (new BookingFormFactory($translator))->create($locale, true);
+  Assert::contains($locale === 'en' ? 'Book and pay' : 'Rezervovať a zaplatiť', (string) $online['send']->getControl());
   $voucher = (new VoucherOrderFormFactory($translator))->createOrder($locale);
   Assert::contains($name, (string) $voucher['customer_name']->getLabel());
   Assert::same($locale, $translator->getLocale());

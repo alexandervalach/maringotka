@@ -23,3 +23,11 @@ Assert::exception(static fn () => new PaymentIntent('x', 0, 'customer@example.co
 Assert::exception(static fn () => new PaymentIntent('x', 25000, 'wrong-address', 'Test Customer', 'Stay booking'), InvalidArgumentException::class);
 Assert::exception(static fn () => new PaymentIntent('x', 25000, 'customer@example.com', 'Test Customer', 'A label longer than sixteen chars'), InvalidArgumentException::class);
 Assert::exception(static fn () => new PaymentIntent('x', 25000, 'customer@example.com', 'Test Customer', 'Stay booking', 'xx'), InvalidArgumentException::class);
+
+$returnUrl = 'https://example.invalid/rezervacia/platba/' . str_repeat('a', 48);
+$booking = new PaymentIntent(str_repeat('a', 48), 15900, 'customer@example.com', 'Test Customer', 'Maringotka', 'sk', $returnUrl);
+$checkout = $booking->toCreatePayload(true);
+foreach (['url_paid', 'url_cancelled', 'url_pending'] as $field) {
+  Assert::same($returnUrl, $checkout[$field]);
+}
+Assert::exception(static fn () => new PaymentIntent('x', 15900, 'customer@example.com', 'Test Customer', 'Maringotka', 'sk', 'http://example.invalid'), InvalidArgumentException::class);

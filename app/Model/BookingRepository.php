@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Model;
 
 use App\Infrastructure\Database\ConnectionFactory;
+use App\Infrastructure\Payment\Comgate\PaymentIntent;
 use App\Localization\SupportedLocales;
 use DateTimeImmutable;
 use InvalidArgumentException;
@@ -34,7 +35,7 @@ final class BookingRepository extends Repository
   public function isOccupied(string $arrival, string $departure): bool
   {
     return $this->getTable()
-      ->where('status', ['pending', 'confirmed'])
+      ->where('status', ['pending', 'confirmed', 'payment_pending', 'payment_review'])
       ->where('arrival_date < ?', $departure)
       ->where('departure_date > ?', $arrival)
       ->limit(1)
@@ -52,7 +53,7 @@ final class BookingRepository extends Repository
   public function blockedIntervals(string $from, string $until): array
   {
     $rows = $this->getTable()
-      ->where('status', ['pending', 'confirmed'])
+      ->where('status', ['pending', 'confirmed', 'payment_pending', 'payment_review'])
       ->where('arrival_date < ?', $until)
       ->where('departure_date > ?', $from)
       ->order('arrival_date ASC')
@@ -122,6 +123,15 @@ final class BookingRepository extends Repository
    */
   public function request(array $values, int $minimumNights, array $quote, string $locale = 'sk'): string
   {
+    return $this->insertRequest($values, $minimumNights, $quote, $locale, 'pending');
+  }
+
+  /**
+   * @param array{arrival_date: string, departure_date: string, guest_name: string, guest_email: string, guest_phone: string, guest_note: string} $values
+   * @param array{arrival: string, departure: string, nights: int, items: list<array{code: string, quantity: int, unit_price_cents: int, total_cents: int, unit: string}>, accommodation_cents: int, extras_cents: int, total_cents: int} $quote
+   */
+  private function insertRequest(array $values, int $minimumNights, array $quote, string $locale, string $status): string
+  {
     if (!SupportedLocales::isSupported($locale)) {
       throw new InvalidArgumentException('Unsupported booking locale.');
     }
@@ -170,7 +180,7 @@ final class BookingRepository extends Repository
         'locale' => $locale,
         'guest_phone' => $phone === '' ? null : $phone,
         'guest_note' => $note,
-        'status' => 'pending',
+        'status' => $status,
         'cancellation_token_hash' => hash('sha256', $token),
         'price_quote' => $quoteJson,
         'price_total_cents' => $quote['total_cents'],
@@ -183,6 +193,52 @@ final class BookingRepository extends Repository
       throw $error;
     }
     return $token;
+  }
+
+  /**
+   * @param array{arrival_date: string, departure_date: string, guest_name: string, guest_email: string, guest_phone: string, guest_note: string} $values
+   * @param array{arrival: string, departure: string, nights: int, items: list<array{code: string, quantity: int, unit_price_cents: int, total_cents: int, unit: string}>, accommodation_cents: int, extras_cents: int, total_cents: int} $quote
+   */
+  public function requestOnline(array $values, int $minimumNights, array $quote, PaymentIntent $intent, bool $test): int
+  {
+    if ($intent->amountCents !== $quote['total_cents']
+      || $intent->payerEmail !== trim($values['guest_email'])
+      || $intent->payerName !== trim($values['guest_name'])) {
+      throw new InvalidArgumentException('Payment intent does not match the booking.');
+    }
+
+    return $this->transaction(function () use ($values, $minimumNights, $quote, $intent, $test): int {
+      $token = $this->insertRequest($values, $minimumNights, $quote, $intent->locale, 'payment_pending');
+      $record = $this->confirmationForToken($token);
+
+      if ($record === null) {
+        throw new \RuntimeException('Cannot load online booking.');
+      }
+
+      $attempt = $this->database->query(
+        "INSERT INTO payment_attempts
+          (booking_id, merchant_reference, idempotency_key, amount_cents, is_test, expires_at)
+        VALUES (?, ?, ?, ?, ?, now() + interval '30 minutes') RETURNING id",
+        $record['id'],
+        $intent->reference,
+        bin2hex(random_bytes(32)),
+        $intent->amountCents,
+        $test,
+      )->fetch();
+
+      if ($attempt === null) {
+        throw new \RuntimeException('Cannot create payment attempt.');
+      }
+
+      $id = (int) $attempt['id'];
+      $this->database->query(
+        'INSERT INTO booking_payment_holds (booking_id, payment_attempt_id, expires_at)'
+        . ' SELECT booking_id, id, expires_at FROM payment_attempts WHERE id = ?',
+        $id,
+      );
+
+      return $id;
+    });
   }
 
   /**

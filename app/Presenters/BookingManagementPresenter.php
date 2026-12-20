@@ -135,7 +135,9 @@ final class BookingManagementPresenter extends BasePresenter
       : null;
     $this->template->paymentQrDataUri = null;
     $this->template->paymentQrAvailable = false;
+
     if ($payment !== null
+      && !$payment['online']
       && $account['account_holder'] !== null
       && $this->hasPaymentInstructions(
         $request['status'],
@@ -153,6 +155,7 @@ final class BookingManagementPresenter extends BasePresenter
       }
 
     }
+    
     $view = $this->getSession('booking-admin-view');
     $month = $view->get('month');
     $this->template->bookingBackUrl = $view->get('mode') === 'calendar'

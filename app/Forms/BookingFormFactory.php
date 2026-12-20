@@ -20,7 +20,7 @@ final class BookingFormFactory extends FormFactory
    * @param string $locale Language of visible labels.
    * @return Form Guest reservation request form.
    */
-  public function create(string $locale = 'sk'): Form
+  public function create(string $locale = 'sk', bool $onlineBooking = false): Form
   {
     $this->translator->setLocale($locale);
     $t = fn (string $key): string => (string) $this->translator->translate('messages.booking.form.' . $key);
@@ -61,7 +61,7 @@ final class BookingFormFactory extends FormFactory
       ->setRequired($t('acceptTermsRequired'));
     $form->addCheckbox('privacy_acknowledged', $t('privacyAcknowledged'))
       ->setRequired($t('privacyAcknowledgedRequired'));
-    $form->addSubmit('send', $t('send'))
+    $form->addSubmit('send', $onlineBooking ? (string) $this->translator->translate('messages.booking.js.onlineSend') : $t('send'))
       ->setHtmlAttribute('class', 'button');
     return $form;
   }

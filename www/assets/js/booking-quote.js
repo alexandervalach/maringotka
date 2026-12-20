@@ -13,6 +13,8 @@
   const options = quote.querySelector('.booking-quote__options');
   const summary = quote.querySelector('.booking-quote__summary');
   const notice = quote.querySelector('.booking-quote__notice');
+  const submit = form.elements.namedItem('send');
+  const onlineBooking = quote.dataset.onlineBooking === '1';
   const isEnglish = quote.dataset.locale === 'en';
   const calendar = document.querySelector('.booking-calendar');
   const messages = JSON.parse(calendar?.dataset.messages || '{}');
@@ -39,7 +41,12 @@
 
   function render() {
     const usingVoucher = form.dataset.voucherValid === 'true';
-    if (notice) notice.textContent = t(usingVoucher ? 'voucherNotice' : 'standardNotice');
+    if (notice) notice.textContent = t(usingVoucher ? 'voucherNotice' : (onlineBooking ? 'onlineNotice' : 'standardNotice'));
+    
+    if (onlineBooking && submit instanceof HTMLInputElement) {
+      submit.value = t(usingVoucher ? 'requestSend' : 'onlineSend');
+    }
+
     if (usingVoucher) {
       output('nights', String(form.dataset.voucherNights));
       output('accommodation', formatter.format(0));

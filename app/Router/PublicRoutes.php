@@ -40,6 +40,16 @@ final class PublicRoutes
     return self::PATHS[$action][$locale];
   }
 
+  public static function bookingPaymentPath(string $locale, string $reference): string
+  {
+    SupportedLocales::assertSupported($locale);
+    if (preg_match('/\A[a-f0-9]{48}\z/D', $reference) !== 1) {
+      throw new \InvalidArgumentException('Invalid booking payment reference.');
+    }
+
+    return '/' . self::pathFor('booking', $locale) . '/' . ($locale === 'sk' ? 'platba' : 'payment') . '/' . $reference;
+  }
+
   /**
    * @param string $locale Supported locale.
    * @return array<string, string> Public URLs keyed by action.

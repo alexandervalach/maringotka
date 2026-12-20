@@ -16,6 +16,7 @@
     {if $request['status'] === 'pending' || $request['status'] === 'confirmed'}
       {if $request['status'] === 'confirmed'}
         <p>Potvrdená rezervácia. Môžete ju zrušiť po dohode s hosťom. Termín sa následne uvoľní.</p>
+        {if $payment !== null && $payment['online']}<p>Zrušenie rezervácie nevráti online platbu automaticky. Vrátenie platby zatiaľ riešte samostatne v Comgate.</p>{/if}
       {/if}
       <div class="cms-form booking-admin-form">
         {form decisionForm}
@@ -47,6 +48,8 @@
           {input save}
         {/form}
       </div>
+    {elseif $request['status'] === 'payment_pending' || $request['status'] === 'payment_review'}
+      <p>Rezervácia čaká na overenie online platby. Termín zostáva blokovaný; stav sa nemení ručne.</p>
     {else}
       <p>Túto rezerváciu už nemožno ďalej meniť.</p>
       {if $request['decision_reason']}<p><strong>Dôvod rozhodnutia:</strong> {$request['decision_reason']}</p>{/if}
@@ -63,9 +66,9 @@
     <div class="booking-payment__heading">
       <div>
         <h2 id="booking-payment-heading">Platba za pobyt</h2>
-        <p class="booking-payment__hint">Platby sa overujú podľa bankového účtu a označujú administrátorom.</p>
+        <p class="booking-payment__hint">{if $payment !== null && $payment['online']}Online platba cez Comgate. Úhrada sa overuje automaticky; ručná zmena stavu úhrady nie je povolená.{else}Platby sa overujú podľa bankového účtu a označujú administrátorom.{/if}</p>
       </div>
-      <a class="booking-payment__settings" href="/admin/payment-settings">Nastavenie účtu</a>
+      <a n:if="$payment === null || !$payment['online']" class="booking-payment__settings" href="/admin/payment-settings">Nastavenie účtu</a>
     </div>
 
     {if $payment === null}
@@ -76,7 +79,7 @@
           <span>Suma za pobyt</span>
           <strong>{$paymentAmount ?? 'Cena nie je dostupná'}</strong>
         </div>
-        <div>
+        <div n:if="!$payment['online']">
           <span>Variabilný symbol</span>
           <strong>{$payment['variable_symbol']}</strong>
         </div>
@@ -92,7 +95,10 @@
         <p class="booking-payment__hint">Označená ako zaplatená: {$payment['paid_at']|date:'d. m. Y H:i'}</p>
       {/if}
 
-      {if $request['status'] === 'confirmed' && $payment['total_cents'] !== null}
+      {if $payment['online']}
+        {if $request['status'] === 'payment_review'}<p class="booking-payment__warning">Preverte stav v Comgate. Termín sa neuvoľní bez overenia výsledku platby.</p>{/if}
+        {if $payment['status'] === 'paid'}<p class="booking-payment__hint">Prípadné vrátenie online platby sa zatiaľ rieši samostatne v Comgate.</p>{/if}
+      {elseif $request['status'] === 'confirmed' && $payment['total_cents'] !== null}
         <div class="cms-form booking-payment__form">
           {form paymentForm}
             <ul class="cms-form-errors" n:if="$form->hasErrors()">
@@ -110,7 +116,7 @@
         <p class="booking-payment__hint">K tejto rezervácii nie je uložená cena; úhradu zatiaľ nemožno označiť.</p>
       {/if}
 
-      {if $paymentAccount['iban'] !== null && $paymentAccount['account_holder'] !== null}
+      {if !$payment['online'] && $paymentAccount['iban'] !== null && $paymentAccount['account_holder'] !== null}
         <h3 class="booking-payment__bank-heading">Údaje na bankový prevod</h3>
         <dl class="booking-payment__bank">
           <div><dt>Príjemca</dt><dd>{$paymentAccount['account_holder']}</dd></div>
@@ -120,7 +126,7 @@
           {/if}
           <div><dt>Správa pre príjemcu</dt><dd>Rezervácia {$request['id']}, VS {$payment['variable_symbol']}</dd></div>
         </dl>
-      {else}
+      {elseif !$payment['online']}
         <p class="booking-payment__warning">Bankový účet ešte nie je nastavený. Platobné pokyny zatiaľ neposielajte.</p>
       {/if}
 

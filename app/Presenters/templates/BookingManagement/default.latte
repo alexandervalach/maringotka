@@ -15,6 +15,9 @@
         <select name="status" id="booking-status-filter">
           <option value="" selected={$statusFilter === ''}>Všetky stavy</option>
           <option value="pending" selected={$statusFilter === 'pending'}>Čaká na potvrdenie</option>
+          <option value="payment_pending" selected={$statusFilter === 'payment_pending'}>Čaká na online platbu</option>
+          <option value="payment_review" selected={$statusFilter === 'payment_review'}>Platba na preverenie</option>
+          <option value="payment_expired" selected={$statusFilter === 'payment_expired'}>Online platba ukončená</option>
           <option value="confirmed" selected={$statusFilter === 'confirmed'}>Potvrdená</option>
           <option value="rejected" selected={$statusFilter === 'rejected'}>Zamietnutá</option>
           <option value="cancelled" selected={$statusFilter === 'cancelled'}>Zrušená</option>
@@ -57,6 +60,12 @@
               <th scope="row" class="booking-admin-number">
                 {if $request['status'] === 'pending'}
                   <span class="booking-admin-status-icon" aria-label="Čaká na potvrdenie" title="Čaká na potvrdenie">◷</span>
+                {elseif $request['status'] === 'payment_pending'}
+                  <span class="booking-admin-status-icon" aria-label="Čaká na online platbu" title="Čaká na online platbu">◷</span>
+                {elseif $request['status'] === 'payment_review'}
+                  <span class="booking-admin-status-icon" aria-label="Platba na preverenie" title="Platba na preverenie">!</span>
+                {elseif $request['status'] === 'payment_expired'}
+                  <span class="booking-admin-status-icon" aria-label="Online platba ukončená" title="Online platba ukončená">–</span>
                 {elseif $request['status'] === 'confirmed'}
                   <span class="booking-admin-status-icon" aria-label="Potvrdená" title="Potvrdená">✓</span>
                 {elseif $request['status'] === 'rejected'}
