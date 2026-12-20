@@ -12,6 +12,10 @@ final class RouterFactory
   public static function createRouter(): RouteList
   {
     $router = new RouteList();
+    $router->addRoute('comgate/webhook', [
+      'presenter' => 'ComgateWebhook', 'action' => 'default',
+    ]);
+
     $router->addRoute('admin/login', ['presenter' => 'Admin', 'action' => 'login']);
     $router->addRoute('admin/home/<locale>', ['presenter' => 'Homepage', 'action' => 'edit']);
     $router->addRoute('admin/contact', ['presenter' => 'Contact', 'action' => 'edit']);

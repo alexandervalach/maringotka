@@ -46,3 +46,8 @@ services:
   - App\Presenters\BookingBlackoutPresenter
   - App\Model\BookingHorizonRepository
   - App\Presenters\BookingSettingsPresenter
+  - GuzzleHttp\Client
+  - App\Infrastructure\Payment\Comgate\Client
+  - App\Model\ComgatePaymentRepository
+  - App\Model\ComgateNotificationProcessor
+  - App\Presenters\ComgateWebhookPresenter
