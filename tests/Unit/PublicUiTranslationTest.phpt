@@ -24,6 +24,8 @@ foreach (['sk' => 'Meno a priezvisko', 'en' => 'Full name'] as $locale => $name)
   Assert::contains($locale === 'en' ? 'Book and pay' : 'Rezervovať a zaplatiť', (string) $online['send']->getControl());
   $voucher = (new VoucherOrderFormFactory($translator))->createOrder($locale);
   Assert::contains($name, (string) $voucher['customer_name']->getLabel());
+  $onlineVoucher = (new VoucherOrderFormFactory($translator))->createOrder($locale, true);
+  Assert::contains($locale === 'en' ? 'Order and pay' : 'Objednať a zaplatiť', (string) $onlineVoucher['send']->getControl());
   Assert::same($locale, $translator->getLocale());
 }
 
