@@ -36,7 +36,7 @@ final readonly class ComgatePaymentRepository
   {
     $statement = $this->connection()->prepare(
       "UPDATE payment_attempts SET provider_trans_id = ?, status = 'pending'
-      WHERE id = ? AND booking_id IS NOT NULL AND status = 'created' AND provider_trans_id IS NULL"
+      WHERE id = ? AND status = 'created' AND provider_trans_id IS NULL"
     );
     $statement->execute([$transactionId, $attemptId]);
 
@@ -50,7 +50,7 @@ final readonly class ComgatePaymentRepository
     $this->transaction(function (PDO $pdo) use ($attemptId): void {
       $statement = $pdo->prepare(
         "SELECT id, booking_id FROM payment_attempts
-        WHERE id = ? AND booking_id IS NOT NULL AND status = 'created' FOR UPDATE"
+        WHERE id = ? AND status = 'created' FOR UPDATE"
       );
       $statement->execute([$attemptId]);
       $row = $statement->fetch(PDO::FETCH_ASSOC);
@@ -59,7 +59,7 @@ final readonly class ComgatePaymentRepository
         return;
       }
 
-      $this->markReview($pdo, (int) $row['id'], (int) $row['booking_id']);
+      $this->markReview($pdo, (int) $row['id'], $row['booking_id'] === null ? null : (int) $row['booking_id']);
     });
   }
 
@@ -79,7 +79,7 @@ final readonly class ComgatePaymentRepository
   public function expiredUnidentifiedAttempts(): array
   {
     $statement = $this->connection()->prepare(
-      "SELECT id FROM payment_attempts WHERE booking_id IS NOT NULL AND status = 'created'
+      "SELECT id FROM payment_attempts WHERE status = 'created'
       AND provider_trans_id IS NULL AND expires_at <= now() ORDER BY id LIMIT 25"
     );
     $statement->execute();
@@ -90,8 +90,7 @@ final readonly class ComgatePaymentRepository
   public function dueTransactions(bool $test): array
   {
     $statement = $this->connection()->prepare(
-      "SELECT provider_trans_id FROM payment_attempts WHERE booking_id IS NOT NULL
-      AND status IN ('pending', 'review') AND is_test = ? AND provider_trans_id IS NOT NULL
+      "SELECT provider_trans_id FROM payment_attempts WHERE status IN ('pending', 'review') AND is_test = ? AND provider_trans_id IS NOT NULL
       AND expires_at <= now() ORDER BY updated_at, id LIMIT 25"
     );
     $statement->execute([$test ? 'true' : 'false']);
@@ -103,14 +102,14 @@ final readonly class ComgatePaymentRepository
     $this->transaction(function (PDO $pdo) use ($transactionId): void {
       $statement = $pdo->prepare(
         "SELECT id, booking_id FROM payment_attempts WHERE provider = 'comgate'
-        AND provider_trans_id = ? AND booking_id IS NOT NULL AND status = 'pending'
+        AND provider_trans_id = ? AND status = 'pending'
         AND expires_at <= now() FOR UPDATE"
       );
       $statement->execute([$transactionId]);
       $row = $statement->fetch(PDO::FETCH_ASSOC);
 
       if (is_array($row)) {
-        $this->markReview($pdo, (int) $row['id'], (int) $row['booking_id']);
+        $this->markReview($pdo, (int) $row['id'], $row['booking_id'] === null ? null : (int) $row['booking_id']);
       }
     });
   }
@@ -119,7 +118,7 @@ final readonly class ComgatePaymentRepository
   {
     $statement = $this->connection()->prepare(
       "UPDATE payment_attempts SET updated_at = clock_timestamp()
-      WHERE provider_trans_id = ? AND booking_id IS NOT NULL AND status IN ('pending', 'review')"
+      WHERE provider_trans_id = ? AND status IN ('pending', 'review')"
     );
     $statement->execute([$transactionId]);
   }
@@ -132,7 +131,7 @@ final readonly class ComgatePaymentRepository
   {
     $result = $this->transaction(function (PDO $pdo) use ($expected, $response, $status, $source): array {
       $statement = $pdo->prepare(
-        "SELECT id, booking_id, status, provider_trans_id, merchant_reference, amount_cents,
+        "SELECT id, booking_id, voucher_order_id, status, provider_trans_id, merchant_reference, amount_cents,
           CASE WHEN is_test THEN 1 ELSE 0 END AS test_flag,
           CASE WHEN expires_at <= now() THEN 1 ELSE 0 END AS expired
         FROM payment_attempts WHERE provider = 'comgate' AND provider_trans_id = :transaction_id
@@ -156,7 +155,9 @@ final readonly class ComgatePaymentRepository
       $insert->execute(['attempt_id' => (int) $row['id'], 'status' => $status, 'source' => $source]);
       $inserted = $insert->rowCount() === 1;
 
-      $resolved = $row['booking_id'] === null || $this->applyBookingStatus($pdo, $row, $status, $expected->test);
+      $resolved = $row['booking_id'] !== null
+        ? $this->applyBookingStatus($pdo, $row, $status, $expected->test)
+        : $this->applyVoucherStatus($pdo, $row, $status, $expected->test);
 
       return ['inserted' => $inserted, 'resolved' => $resolved];
     });
@@ -241,9 +242,72 @@ final readonly class ComgatePaymentRepository
     return true;
   }
 
-  private function markReview(PDO $pdo, int $attemptId, int $bookingId): void
+  /** @param array<string, mixed> $attempt */
+  private function applyVoucherStatus(PDO $pdo, array $attempt, string $status, bool $test): bool
+  {
+    $id = (int) $attempt['id'];
+    $orderId = (int) $attempt['voucher_order_id'];
+    $current = (string) $attempt['status'];
+
+    // The attempt lock is acquired before the order lock, as in the booking flow.
+    $statement = $pdo->prepare(
+      'SELECT status, voucher_id FROM gift_voucher_orders WHERE id = ? FOR UPDATE'
+    );
+    $statement->execute([$orderId]);
+    $order = $statement->fetch(PDO::FETCH_ASSOC);
+
+    if (!is_array($order)) {
+      return false;
+    }
+
+    if (in_array($current, ['paid', 'refund_pending', 'refunded'], true)) {
+      return $status !== 'CANCELLED' && $order['status'] === 'paid' && $order['voucher_id'] !== null;
+    }
+
+    if (in_array($current, ['cancelled', 'expired', 'failed'], true)) {
+      return $status !== 'PAID';
+    }
+
+    if ($order['status'] !== 'pending' || $order['voucher_id'] !== null
+      || !in_array($current, ['pending', 'review'], true)) {
+      return false;
+    }
+
+    if ($test && (getenv('APP_ENV') ?: 'production') === 'production') {
+      $this->markReview($pdo, $id, null);
+      return false;
+    }
+
+    if ($status === 'PENDING' || $status === 'AUTHORIZED') {
+      if ($status === 'AUTHORIZED' || (int) $attempt['expired'] === 1) {
+        $this->markReview($pdo, $id, null);
+      }
+      return true;
+    }
+
+    if ($status === 'CANCELLED') {
+      $pdo->prepare("UPDATE payment_attempts SET status = 'cancelled' WHERE id = ?")->execute([$id]);
+      $pdo->prepare("UPDATE gift_voucher_orders SET status = 'cancelled' WHERE id = ?")->execute([$orderId]);
+      return true;
+    }
+
+    if ($status !== 'PAID') {
+      return false;
+    }
+
+    $pdo->prepare("UPDATE payment_attempts SET status = 'paid', paid_at = now() WHERE id = ?")->execute([$id]);
+    GiftVoucherOrderFulfillment::issue($pdo, $orderId, $id);
+
+    return true;
+  }
+
+  private function markReview(PDO $pdo, int $attemptId, ?int $bookingId): void
   {
     $pdo->prepare("UPDATE payment_attempts SET status = 'review' WHERE id = ?")->execute([$attemptId]);
+    if ($bookingId === null) {
+      return;
+    }
+
     $pdo->prepare(
       "UPDATE booking_payment_holds SET status = 'review' WHERE payment_attempt_id = ? AND status = 'active'"
     )->execute([$attemptId]);

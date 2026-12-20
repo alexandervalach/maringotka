@@ -43,11 +43,26 @@ final class PublicRoutes
   public static function bookingPaymentPath(string $locale, string $reference): string
   {
     SupportedLocales::assertSupported($locale);
+
     if (preg_match('/\A[a-f0-9]{48}\z/D', $reference) !== 1) {
       throw new \InvalidArgumentException('Invalid booking payment reference.');
     }
 
-    return '/' . self::pathFor('booking', $locale) . '/' . ($locale === 'sk' ? 'platba' : 'payment') . '/' . $reference;
+    return '/' . self::pathFor('booking', $locale)
+      . '/' . ($locale === 'sk' ? 'platba' : 'payment')
+      . '/' . $reference;
+  }
+
+  public static function voucherOrderPath(string $locale, string $reference): string
+  {
+    SupportedLocales::assertSupported($locale);
+    if (preg_match('/\A[A-F0-9]{24}\z/D', $reference) !== 1) {
+      throw new \InvalidArgumentException('Invalid voucher order reference.');
+    }
+
+    return '/' . self::pathFor('voucher', $locale)
+      . '/' . ($locale === 'sk' ? 'objednavka' : 'ordered')
+      . '/' . $reference;
   }
 
   /**

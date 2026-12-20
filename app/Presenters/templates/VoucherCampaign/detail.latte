@@ -39,10 +39,16 @@
                   <td>{$order['customer_name']}</td>
                   <td>{$order['customer_email']}</td>
                   <td>{=number_format((int) $order['price_cents'] / 100, 2, ',', ' ')} €</td>
-                  <td>{if $order['status'] === 'pending'}Čaká na úhradu{elseif $order['status'] === 'paid'}Zaplatená{else}Zrušená{/if}</td>
+                  <td>
+                    {if $order['status'] === 'pending' && $order['payment_status'] === 'review'}Platba na preverenie
+                    {elseif $order['status'] === 'pending' && $order['payment_status'] !== null}Čaká na online platbu
+                    {elseif $order['status'] === 'pending'}Čaká na úhradu
+                    {elseif $order['status'] === 'paid'}Zaplatená
+                    {else}Zrušená{/if}
+                  </td>
                   <td>{$order['created_at']|date:'d. m. Y H:i'}</td>
                   <td>
-                    {if $order['status'] === 'pending'}
+                    {if $order['status'] === 'pending' && $order['payment_status'] === null}
                       {var $formName = 'confirmVoucherPaymentForm-' . $order['id']}
                       {form $formName}
                         {input confirm}

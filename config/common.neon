@@ -52,4 +52,6 @@ services:
   - App\Model\ComgateNotificationProcessor
   - App\Presenters\ComgateWebhookPresenter
   - App\Model\OnlineBookingService
+  - App\Model\GiftVoucherOrderRepository
+  - App\Model\OnlineVoucherService
   - App\Presenters\BookingPaymentPresenter

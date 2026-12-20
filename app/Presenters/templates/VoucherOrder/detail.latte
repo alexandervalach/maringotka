@@ -23,9 +23,16 @@
     <p><strong>Raňajky v cene:</strong> {if ($snapshot['includes_breakfast'] ?? false)}Áno{else}Nie{/if}</p>
     <p><strong>Romantické prekvapenie v cene:</strong> {if ($snapshot['includes_romance'] ?? false)}Áno{else}Nie{/if}</p>
     <p><strong>Cena:</strong> {=number_format((int) $order['price_cents'] / 100, 2, ',', ' ')} €</p>
-    <p><strong>Variabilný symbol:</strong> {=\App\Model\GiftVoucherOrderRepository::variableSymbol((int) $order['id'])}</p>
+    {if $order['payment_status'] === null}
+      <p><strong>Variabilný symbol:</strong> {=\App\Model\GiftVoucherOrderRepository::variableSymbol((int) $order['id'])}</p>
+    {else}
+      <p><strong>Spôsob platby:</strong> Comgate{if in_array($order['is_test'], [true, 1, '1', 't', 'true'], true)} (TEST){/if}</p>
+      <p><strong>Transakcia:</strong> <code>{$order['provider_trans_id'] ?? '—'}</code></p>
+    {/if}
     <p><strong>Stav:</strong>
-      {if $order['status'] === 'pending'}Čaká na úhradu
+      {if $order['status'] === 'pending' && $order['payment_status'] === 'review'}Platba na preverenie
+      {elseif $order['status'] === 'pending' && $order['payment_status'] !== null}Čaká na overenie online platby
+      {elseif $order['status'] === 'pending'}Čaká na úhradu
       {elseif $order['status'] === 'paid'}Zaplatená
       {else}Zrušená{/if}
     </p>
@@ -34,12 +41,14 @@
       <p><strong>Uhradená:</strong> {$order['paid_at']|date:'d.m.Y H:i'}</p>
     {/if}
 
-    {if $order['status'] === 'pending'}
+    {if $order['status'] === 'pending' && $order['payment_status'] === null}
       <div class="cms-form">
         {form confirmPaymentForm}
           {input confirm}
         {/form}
       </div>
+    {elseif $order['status'] === 'pending'}
+      <p>Online platbu musí overiť Comgate. Ručné potvrdenie nie je povolené.</p>
     {/if}
     {if $order['status'] === 'paid' && $order['voucher_id'] !== null}
       <p><a class="button" href="/admin/voucher-campaigns/issued/{$order['voucher_id']}/pdf">Stiahnuť vydaný poukaz (PDF)</a></p>

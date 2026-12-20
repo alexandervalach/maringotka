@@ -22,7 +22,7 @@
           {if $campaign['includes_romance']}<li>{_'messages.voucher.romance'}</li>{/if}
           <li>{$campaign['validity_text']}</li>
         </ul>
-        <p><a class="button" href="{link order, id => $campaign['id']}">{_'messages.voucher.orderButton'}</a></p>
+        <p><a class="button" href="{link order, id => $campaign['id']}">{if $onlineVoucherEnabled}{_'messages.voucher.buyButton'}{else}{_'messages.voucher.orderButton'}{/if}</a></p>
       </div>
     {/foreach}
   {/if}

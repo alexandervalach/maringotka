@@ -2,11 +2,23 @@
 <main id="main" class="inner-page container">
   <a class="back-link" href="{$paths['voucher']}">← {_'messages.voucher.backToVouchers'}</a>
   <p class="eyebrow inner-eyebrow">Maringotka na Závadke</p>
-  <h1>{_'messages.voucher.orderedTitle'}</h1>
+  <h1>{if $orderConfirmation['payment_status'] !== null}{_'messages.voucher.payment.title'}{else}{_'messages.voucher.orderedTitle'}{/if}</h1>
   <section class="info-card voucher-card">
     <p>{_'messages.voucher.orderedIntro'}</p>
     <p><strong>{_'messages.voucher.orderReference'}:</strong> <code>{$orderConfirmation['reference']}</code></p>
-    <p>{_'messages.voucher.awaitingPayment'}</p>
+    {if $orderConfirmation['status'] === 'paid'}
+      <p>{_'messages.voucher.payment.paid'}</p>
+    {elseif $orderConfirmation['status'] === 'cancelled' || in_array($orderConfirmation['payment_status'], ['cancelled', 'expired', 'failed'], true)}
+      <p>{_'messages.voucher.payment.closed'}</p>
+    {elseif $orderConfirmation['payment_status'] === 'review'}
+      <p>{_'messages.voucher.payment.review'}</p>
+      <p><a class="button" href="{$refreshUrl}">{_'messages.voucher.payment.refresh'}</a></p>
+    {elseif $orderConfirmation['payment_status'] !== null}
+      <p>{_'messages.voucher.payment.pending'}</p>
+      <p><a class="button" href="{$refreshUrl}">{_'messages.voucher.payment.refresh'}</a></p>
+    {else}
+      <p>{_'messages.voucher.awaitingPayment'}</p>
+    {/if}
   </section>
 </main>
 {/block}

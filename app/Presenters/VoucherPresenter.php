@@ -6,11 +6,15 @@ namespace App\Presenters;
 
 use App\Model\VoucherCampaignRepository;
 use App\Model\GiftVoucherOrderRepository;
+use App\Model\OnlineVoucherService;
+use App\Router\PublicRoutes;
 use App\Forms\VoucherOrderFormFactory;
 use App\Infrastructure\Security\TurnstileVerifier;
 use App\Infrastructure\Security\PublicRequestLimiter;
 use App\Infrastructure\Database\ConnectionFactory;
 use DomainException;
+use InvalidArgumentException;
+use RuntimeException;
 use Nette\Application\UI\Form;
 use Contributte\Translation\Translator;
 
@@ -31,6 +35,7 @@ final class VoucherPresenter extends BasePresenter
     ConnectionFactory $connections,
     private readonly TurnstileVerifier $turnstile,
     private readonly PublicRequestLimiter $limiter,
+    private readonly OnlineVoucherService $onlineVouchers,
   ) {
     parent::__construct();
     $this->orders = new GiftVoucherOrderRepository($connections);
@@ -45,6 +50,15 @@ final class VoucherPresenter extends BasePresenter
     parent::beforeRender();
     $this->configurePublicTemplate($this->translator, $this->getParameter('locale'), 'voucher');
     $this->template->add('title', $this->translator->translate('messages.navigation.voucher'));
+    $this->template->add('onlineVoucherEnabled', $this->onlineVouchers->enabled());
+    
+    if ($this->getAction() === 'ordered') {
+      $reference = (string) $this->getParameter('reference');
+      $this->template->languageUrls = [
+        'sk' => PublicRoutes::voucherOrderPath('sk', $reference),
+        'en' => PublicRoutes::voucherOrderPath('en', $reference),
+      ];
+    }
   }
 
   /**
@@ -96,6 +110,9 @@ final class VoucherPresenter extends BasePresenter
    */
   public function actionOrdered(string $reference): void
   {
+    $this->getHttpResponse()->setHeader('Cache-Control', 'no-store, private');
+    $this->getHttpResponse()->setHeader('X-Robots-Tag', 'noindex, nofollow');
+    $this->getHttpResponse()->setHeader('Referrer-Policy', 'no-referrer');
     $confirmation = $this->orders->publicConfirmation($reference);
 
     if ($confirmation === null) {
@@ -103,6 +120,11 @@ final class VoucherPresenter extends BasePresenter
     }
 
     $this->template->add('orderConfirmation', $confirmation);
+
+    $this->template->add('refreshUrl', PublicRoutes::voucherOrderPath(
+      $this->getParameter('locale') === 'en' ? 'en' : 'sk',
+      $reference,
+    ));
   }
 
   /**
@@ -111,7 +133,7 @@ final class VoucherPresenter extends BasePresenter
   protected function createComponentOrderForm(): Form
   {
     $locale = $this->getParameter('locale') === 'en' ? 'en' : 'sk';
-    $form = $this->orderForms->createOrder($locale);
+    $form = $this->orderForms->createOrder($locale, $this->onlineVouchers->enabled());
 
     $form->onSuccess[] = function (Form $form) use ($locale): void {
       $submitted = $this->getHttpRequest()->getPost('cf-turnstile-response');
@@ -128,11 +150,19 @@ final class VoucherPresenter extends BasePresenter
         return;
       }
 
+      $reference = null;
       try {
-        $reference = $this->orders->request((int) $this->getParameter('id'), [
+        $values = [
           ...$form->getValues('array'),
           'locale' => $locale,
-        ]);
+        ];
+        $campaignId = (int) $this->getParameter('id');
+
+        if ($this->onlineVouchers->enabled()) {
+          $redirectUrl = $this->onlineVouchers->checkout($campaignId, $values);
+        } else {
+          $reference = $this->orders->request($campaignId, $values);
+        }
       } catch (DomainException $error) {
         $errorKey = match ($error->getMessage()) {
           $this->translator->translate('voucher.errors.contactInvalid', [], 'messages', 'sk') => 'contactInvalid',
@@ -143,9 +173,19 @@ final class VoucherPresenter extends BasePresenter
         $form->addError((string) $this->translator->translate('messages.voucher.errors.' . $errorKey));
 
         return;
+      } catch (InvalidArgumentException | RuntimeException $error) {
+        error_log('Voucher checkout failed: ' . $error::class);
+        $form->addError((string) $this->translator->translate('messages.voucher.errors.requestFailed'));
+        return;
       }
 
-      $this->redirect('ordered', ['reference' => $reference, 'locale' => $locale]);
+      if (isset($redirectUrl)) {
+        $this->redirectUrl($redirectUrl, 303);
+      }
+
+      if ($reference !== null) {
+        $this->redirect('ordered', ['reference' => $reference, 'locale' => $locale]);
+      }
     };
 
     return $form;

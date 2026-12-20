@@ -1,11 +1,11 @@
 {block content}
 <main id="main" class="inner-page container">
   <p class="eyebrow inner-eyebrow">Maringotka na Závadke</p>
-  <h1>{_'messages.voucher.orderTitle'}</h1>
+  <h1>{if $onlineVoucherEnabled}{_'messages.voucher.buyTitle'}{else}{_'messages.voucher.orderTitle'}{/if}</h1>
   <section class="info-card voucher-card">
     <h2>{if $locale === 'en' && $selectedCampaign['name_en']}{$selectedCampaign['name_en']}{else}{$selectedCampaign['name']}{/if}</h2>
     <p class="price-value">{$selectedPrice} €</p>
-    <p>{_'messages.voucher.activationNotice'}</p>
+    <p>{if $onlineVoucherEnabled}{_'messages.voucher.payment.onlineNotice'}{else}{_'messages.voucher.activationNotice'}{/if}</p>
     <div class="cms-form" {if $turnstileEnabled}data-turnstile-form data-error-message="{_'messages.security.verificationFailed'}"{/if}>
       {form orderForm}
         <ul class="cms-form-errors" n:if="$form->hasErrors()"><li n:foreach="$form->getErrors() as $error">{$error}</li></ul>

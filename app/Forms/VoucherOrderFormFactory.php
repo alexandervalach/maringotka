@@ -19,7 +19,7 @@ final class VoucherOrderFormFactory extends FormFactory
   /**
    * @return Form CSRF-protected voucher request form.
    */
-  public function createOrder(string $locale): Form
+  public function createOrder(string $locale, bool $onlineVoucher = false): Form
   {
     $this->translator->setLocale($locale);
     $t = fn (string $key): string => (string) $this->translator->translate('messages.voucher.form.' . $key);
@@ -34,7 +34,7 @@ final class VoucherOrderFormFactory extends FormFactory
       ->setRequired($t('acceptTermsRequired'));
     $form->addCheckbox('privacy_acknowledged', $t('privacyAcknowledged'))
       ->setRequired($t('privacyAcknowledgedRequired'));
-    $form->addSubmit('send', $t('send'))
+    $form->addSubmit('send', $onlineVoucher ? $t('onlineSend') : $t('send'))
       ->setHtmlAttribute('class', 'button');
 
     return $form;

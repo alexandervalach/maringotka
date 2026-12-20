@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Model;
 
 use App\Infrastructure\Database\ConnectionFactory;
+use App\Infrastructure\Payment\Comgate\PaymentIntent;
+use App\Router\PublicRoutes;
 use DomainException;
 use Nette\Database\Explorer;
 
@@ -15,7 +17,7 @@ final class GiftVoucherOrderRepository
 {
   private readonly Explorer $database;
 
-  public function __construct(ConnectionFactory $connections)
+  public function __construct(private readonly ConnectionFactory $connections)
   {
     $this->database = $connections->createExplorer();
   }
@@ -27,6 +29,33 @@ final class GiftVoucherOrderRepository
    * @return string Public, nonsequential order reference.
    */
   public function request(int $campaignId, array $values): string
+  {
+    return $this->createOrder($campaignId, $values, null, false)['reference'];
+  }
+
+  /**
+   * @param array<string, mixed> $values
+   * @return array{reference: string, attemptId: int, intent: PaymentIntent}
+   */
+  public function requestOnline(int $campaignId, array $values, string $origin, bool $test): array
+  {
+    $result = $this->createOrder($campaignId, $values, $origin, $test);
+    if ($result['attemptId'] === null || $result['intent'] === null) {
+      throw new \RuntimeException('Online voucher order was not initialized.');
+    }
+
+    return [
+      'reference' => $result['reference'],
+      'attemptId' => $result['attemptId'],
+      'intent' => $result['intent'],
+    ];
+  }
+
+  /**
+   * @param array<string, mixed> $values
+   * @return array{reference: string, attemptId: int|null, intent: PaymentIntent|null}
+   */
+  private function createOrder(int $campaignId, array $values, ?string $origin, bool $test): array
   {
     $name = trim((string) ($values['customer_name'] ?? ''));
     $email = trim((string) ($values['customer_email'] ?? ''));
@@ -69,27 +98,57 @@ final class GiftVoucherOrderRepository
       ];
 
       $reference = strtoupper(bin2hex(random_bytes(12)));
+      $locale = ($values['locale'] ?? 'sk') === 'en' ? 'en' : 'sk';
+      $intent = $origin === null ? null : new PaymentIntent(
+        $reference,
+        $document['price_cents'],
+        $email,
+        $name,
+        'Maringotka',
+        $locale,
+        $origin . PublicRoutes::voucherOrderPath($locale, $reference),
+      );
       $order = $this->database->table('gift_voucher_orders')->insert([
         'campaign_id' => $campaignId,
         'reference' => $reference,
         'customer_name' => $name,
         'customer_email' => $email,
-        'locale' => ($values['locale'] ?? 'sk') === 'en' ? 'en' : 'sk',
+        'locale' => $locale,
         'document' => json_encode($document, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
         'price_cents' => $document['price_cents'],
         'status' => 'pending',
       ]);
-      foreach (['guest', 'admin'] as $recipientType) {
-        $this->database->table('gift_voucher_mail_outbox')->insert([
-          'order_id' => (int) $order['id'],
-          'event_type' => 'ordered',
-          'recipient_type' => $recipientType,
-        ]);
+      $attemptId = null;
+      if ($intent !== null) {
+        $attempt = $this->database->query(
+          "INSERT INTO payment_attempts
+            (voucher_order_id, merchant_reference, idempotency_key, amount_cents, is_test, expires_at)
+          VALUES (?, ?, ?, ?, ?, now() + interval '30 minutes') RETURNING id",
+          (int) $order['id'],
+          $intent->reference,
+          bin2hex(random_bytes(32)),
+          $intent->amountCents,
+          $test,
+        )->fetch();
+
+        if ($attempt === null) {
+          throw new \RuntimeException('Cannot initialize voucher payment attempt.');
+        }
+
+        $attemptId = (int) $attempt['id'];
+      } else {
+        foreach (['guest', 'admin'] as $recipientType) {
+          $this->database->table('gift_voucher_mail_outbox')->insert([
+            'order_id' => (int) $order['id'],
+            'event_type' => 'ordered',
+            'recipient_type' => $recipientType,
+          ]);
+        }
       }
 
       $connection->commit();
 
-      return $reference;
+      return ['reference' => $reference, 'attemptId' => $attemptId, 'intent' => $intent];
     } catch (\Throwable $error) {
       $connection->rollBack();
 
@@ -100,7 +159,7 @@ final class GiftVoucherOrderRepository
   /**
    * Retrieve a minimal public confirmation without customer data.
    *
-   * @return array{reference: string, status: string}|null
+   * @return array{reference: string, status: string, payment_status: string|null}|null
    */
   public function publicConfirmation(string $reference): ?array
   {
@@ -108,11 +167,17 @@ final class GiftVoucherOrderRepository
       return null;
     }
 
-    $order = $this->database->table('gift_voucher_orders')->where('reference', $reference)->fetch();
+    $order = $this->database->query(
+      'SELECT o.reference, o.status, a.status AS payment_status FROM gift_voucher_orders o'
+      . ' LEFT JOIN LATERAL (SELECT status FROM payment_attempts WHERE voucher_order_id = o.id ORDER BY id DESC LIMIT 1) a ON TRUE'
+      . ' WHERE o.reference = ?',
+      $reference,
+    )->fetch();
 
     return $order === null ? null : [
       'reference' => (string) $order['reference'],
       'status' => (string) $order['status'],
+      'payment_status' => $order['payment_status'] === null ? null : (string) $order['payment_status'],
     ];
   }
 
@@ -122,8 +187,11 @@ final class GiftVoucherOrderRepository
     if ($id < 1) {
       return null;
     }
-    $row = $this->database->table('gift_voucher_orders')->get($id);
-    return $row === null ? null : $row->toArray();
+    $row = $this->database->query(
+      self::orderWithPayment() . ' WHERE o.id = ?',
+      $id,
+    )->fetch();
+    return $row === null ? null : iterator_to_array($row);
   }
 
   /**
@@ -135,13 +203,22 @@ final class GiftVoucherOrderRepository
   {
     $orders = [];
 
-    foreach ($this->database->table('gift_voucher_orders')
-      ->where('campaign_id', $campaignId)
-      ->order('id DESC') as $row) {
-      $orders[] = $row->toArray();
+    foreach ($this->database->query(
+      self::orderWithPayment() . ' WHERE o.campaign_id = ? ORDER BY o.id DESC',
+      $campaignId,
+    )->fetchAll() as $row) {
+      $orders[] = iterator_to_array($row);
     }
 
     return $orders;
+  }
+
+  private static function orderWithPayment(): string
+  {
+    return 'SELECT o.*, a.status AS payment_status, a.provider_trans_id, a.is_test'
+      . ' FROM gift_voucher_orders o LEFT JOIN LATERAL'
+      . ' (SELECT status, provider_trans_id, is_test FROM payment_attempts'
+      . ' WHERE voucher_order_id = o.id ORDER BY id DESC LIMIT 1) a ON TRUE';
   }
 
   /**
@@ -162,102 +239,16 @@ final class GiftVoucherOrderRepository
    */
   public function confirmPayment(int $orderId): void
   {
-    $connection = $this->database->getConnection();
-    $connection->beginTransaction();
+    $pdo = $this->connections->create();
+    $pdo->beginTransaction();
 
     try {
-      $order = $this->database->query(
-        'SELECT id, campaign_id, status, document, voucher_id FROM gift_voucher_orders WHERE id = ? FOR UPDATE',
-        $orderId,
-      )->fetch();
-
-      if ($order === null) {
-        throw new DomainException('Objednávka neexistuje.');
-      }
-
-      if ($order['status'] === 'paid') {
-        $connection->commit();
-
-        return;
-      }
-
-      if ($order['status'] !== 'pending') {
-        throw new DomainException('Túto objednávku nie je možné označiť ako zaplatenú.');
-      }
-
-      $snapshot = $order['document'];
-      $snapshot = is_string($snapshot) ? json_decode($snapshot, true, 512, JSON_THROW_ON_ERROR) : $snapshot;
-
-      if (!is_array($snapshot)) {
-        throw new DomainException('Objednávka má neplatné údaje.');
-      }
-
-      $now = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Bratislava'));
-      $months = (int) ($snapshot['validity_months'] ?? 0);
-
-      if ($months < 1 || $months > 36) {
-        throw new DomainException('Neplatná platnosť poukazu.');
-      }
-
-      $expiry = $now->add(new \DateInterval('P' . $months . 'M'));
-      $internalCode = implode('-', str_split(strtoupper(bin2hex(random_bytes(16))), 8));
-      $snapshot['name'] = (string) ($snapshot['campaign_name'] ?? '');
-      $snapshot['name_en'] = (string) ($snapshot['campaign_name_en'] ?? '');
-      $snapshot['code'] = $internalCode;
-      $snapshot['issued_date'] = $now->format('Y-m-d');
-      $snapshot['expires_date'] = $expiry->format('Y-m-d');
-
-      // ON CONFLICT DO NOTHING safely retries rare alias collisions within the same transaction.
-      $alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-      $voucherId = null;
-
-      for ($attempt = 0; $attempt < 12; $attempt++) {
-        $alias = '';
-
-        for ($i = 0; $i < 8; $i++) {
-          $alias .= $alphabet[random_int(0, strlen($alphabet) - 1)];
-        }
-
-        $result = $this->database->query(
-          'INSERT INTO gift_vouchers (campaign_id, code, short_code, document, expires_at, status)'
-          . ' VALUES (?, ?, ?, CAST(? AS jsonb), ?, ?) ON CONFLICT DO NOTHING RETURNING id',
-          (int) $order['campaign_id'],
-          $internalCode,
-          $alias,
-          json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-          $expiry->format('Y-m-d'),
-          'active',
-        )->fetch();
-
-        if ($result !== null) {
-          $voucherId = (int) $result['id'];
-          break;
-        }
-      }
-
-      if ($voucherId === null) {
-        throw new DomainException('Nepodarilo sa vytvoriť jedinečný kód poukazu.');
-      }
-
-      $this->database->query(
-        'UPDATE gift_voucher_orders SET status = ?, paid_at = CURRENT_TIMESTAMP, voucher_id = ? WHERE id = ?',
-        'paid',
-        $voucherId,
-        $orderId,
-      );
-      $this->database->query(
-        'INSERT INTO gift_voucher_mail_outbox (order_id, event_type, recipient_type)'
-        . ' VALUES (?, ?, ?), (?, ?, ?) ON CONFLICT (order_id, event_type, recipient_type) DO NOTHING',
-        $orderId,
-        'paid',
-        'guest',
-        $orderId,
-        'paid',
-        'admin',
-      );
-      $connection->commit();
+      GiftVoucherOrderFulfillment::issue($pdo, $orderId, null);
+      $pdo->commit();
     } catch (\Throwable $error) {
-      $connection->rollBack();
+      if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+      }
 
       throw $error;
     }

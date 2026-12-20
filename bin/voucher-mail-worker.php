@@ -50,8 +50,10 @@ function voucherDrain(PDO $pdo, SmtpMailer $mailer, string $from, int $limit = 2
     try {
       $stmt = $pdo->query(<<<'SQL'
 SELECT m.id, m.order_id, m.event_type, m.recipient_type,
-       o.reference, o.customer_name, o.customer_email, o.locale,
-       o.status, o.price_cents, o.document, o.voucher_id, o.created_at
+  o.reference, o.customer_name, o.customer_email, o.locale,
+  o.status, o.price_cents, o.document, o.voucher_id, o.created_at,
+  CASE WHEN EXISTS (SELECT 1 FROM payment_attempts a WHERE a.voucher_order_id = o.id)
+    THEN 1 ELSE 0 END AS online_payment
 FROM gift_voucher_mail_outbox m
 JOIN gift_voucher_orders o ON o.id = m.order_id
 WHERE m.sent_at IS NULL AND m.next_attempt_at <= now() AND m.attempts < 10
@@ -65,9 +67,8 @@ SQL);
         break;
       }
 
-      // A payment request becomes obsolete when payment was verified before dispatch.
-      if ($event['event_type'] === 'ordered' && $event['status'] !== 'pending'
-        && $event['recipient_type'] === 'guest') {
+      if ($event['event_type'] === 'ordered' && $event['recipient_type'] === 'guest'
+        && ($event['status'] !== 'pending' || (int) $event['online_payment'] === 1)) {
         $skip = $pdo->prepare(
           'UPDATE gift_voucher_mail_outbox SET sent_at = now() WHERE id = ? AND sent_at IS NULL',
         );
