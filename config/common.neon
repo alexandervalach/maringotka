@@ -51,3 +51,5 @@ services:
   - App\Model\ComgatePaymentRepository
   - App\Model\ComgateNotificationProcessor
   - App\Presenters\ComgateWebhookPresenter
+  - App\Model\OnlineBookingService
+  - App\Presenters\BookingPaymentPresenter
