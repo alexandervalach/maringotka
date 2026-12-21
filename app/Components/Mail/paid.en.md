@@ -1,6 +1,6 @@
 Hello {{guest_name}},
 
-we confirm receipt of payment for reservation **R-{{booking_id}}**.
+we confirm receipt of payment for reservation **R-{{booking_id}}**. Your stay is paid and reserved.
 
 **Stay:** {{arrival}} – {{departure}}
 

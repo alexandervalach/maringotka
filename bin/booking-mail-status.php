@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Read-only diagnostic for the existing booking_mail_outbox table.
+ * Read-only diagnostic for both booking mail outboxes.
  * This script never sends, retries or modifies messages.
  */
 
@@ -66,7 +66,12 @@ SELECT
     ))))::bigint,
     0
   ) AS oldest_due_seconds
-FROM booking_mail_outbox
+FROM (
+  SELECT created_at, next_attempt_at, attempts, sent_at FROM booking_mail_outbox
+  UNION ALL
+  SELECT created_at, next_attempt_at, attempts, sent_at FROM booking_stay_mail_outbox
+    WHERE skipped_at IS NULL
+) AS mail_queue
 SQL;
   $statement = $pdo->query($sql);
   if ($statement === false) {

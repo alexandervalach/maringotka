@@ -20,6 +20,7 @@ use App\Model\BookingPaymentQr;
 use App\Helpers\PaymentEmailTemplate;
 
 require __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/booking-stay-mail-worker.php';
 
 /**
  * Loads a required environment variable without exposing its value.
@@ -406,6 +407,35 @@ SQL);
         break;
       }
 
+      // A verified Comgate payment already generates the guest's paid email
+      // with the invoice. Do not send a second confirmation or payment request.
+      if ($event['event_type'] === 'confirmed' && $event['recipient_type'] === 'guest') {
+        $online = $pdo->prepare(<<<'SQL'
+SELECT 1 FROM payment_attempts a
+WHERE a.booking_id = ? AND a.status = 'paid'
+  AND EXISTS (
+    SELECT 1 FROM booking_mail_outbox p
+    WHERE p.booking_id = a.booking_id AND p.event_type = 'paid' AND p.recipient_type = 'guest'
+  )
+LIMIT 1
+SQL);
+        $online->execute([(int) $event['booking_id']]);
+        if ($online->fetchColumn() !== false) {
+          $pdo->prepare('UPDATE booking_mail_outbox SET sent_at = now(), attempts = attempts + 1 WHERE id = ?')
+            ->execute([(int) $event['outbox_id']]);
+          $pdo->prepare(
+            "INSERT INTO booking_audit_events (booking_id, event_type, detail, event_key) VALUES (?, 'mail_skipped', ?, ?)"
+            . ' ON CONFLICT (event_key) DO NOTHING'
+          )->execute([
+            (int) $event['booking_id'],
+            'Samostatné potvrdenie rezervácie neodoslané – nahrádza ho potvrdenie úhrady cez Comgate.',
+            'outbox:' . (string) $event['outbox_id'] . ':skipped',
+          ]);
+          $pdo->commit();
+          continue;
+        }
+      }
+
       // Fully redeemed voucher stays must not generate a second payment invoice.
       // Preserve this existing payment-flow rule while editing cancellation mail.
       $storedQuote = json_decode((string) ($event['price_quote'] ?? ''), true);
@@ -640,6 +670,9 @@ if (realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
     ]);
 
     $result = bookingMailDrain($pdo, $mailer, $from, $adminAddress, 25);
+    $stayResult = bookingStayMailDrain($pdo, $mailer, $from, $adminAddress, 25);
+    $result['sent'] += $stayResult['sent'];
+    $result['failed'] += $stayResult['failed'];
     echo sprintf("Sent: %d; failed: %d\n", $result['sent'], $result['failed']);
     
     exit($result['failed'] === 0 ? 0 : 1);

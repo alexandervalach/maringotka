@@ -1,6 +1,6 @@
 Dobrý deň, {{guest_name}},
 
-potvrdzujeme prijatie platby za rezerváciu **R-{{booking_id}}**.
+potvrdzujeme prijatie platby za rezerváciu **R-{{booking_id}}**. Váš pobyt je uhradený a rezervovaný.
 
 **Termín pobytu:** {{arrival}} – {{departure}}
 
