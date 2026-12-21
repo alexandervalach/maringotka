@@ -16,6 +16,8 @@ use App\Helpers\BookingRequestEmailTemplate;
 use App\Components\Mail\BookingConfirmationEmailTemplate;
 use App\Components\Mail\BookingPaymentReceivedEmailTemplate;
 use App\Components\Mail\BookingCancellationEmailTemplate;
+use App\Components\Mail\BookingStayEmailTemplate;
+use Nette\Http\FileUpload;
 use App\Forms\PaymentSettingsFormFactory;
 use App\Helpers\PaymentEmailTemplate;
 use InvalidArgumentException;
@@ -221,6 +223,109 @@ final class PaymentSettingsPresenter extends BasePresenter
     $this->template->emailPreviewHtml = PaymentEmailTemplate::htmlDocument(
       $sample['html'], $sample['show_logo'], true, '/assets/images/logo.png', $this->editorLocale(),
     );
+  }
+
+  public function renderRescheduled(): void
+  {
+    $this->prepareStayTemplate('rescheduled');
+  }
+
+  public function renderArrival(): void
+  {
+    $this->prepareStayTemplate('arrival');
+  }
+
+  private function prepareStayTemplate(string $event): void
+  {
+    $this->setView('stay');
+    $locale = $this->editorLocale();
+    $arrival = $event === 'arrival';
+    $this->template->stayEvent = $event;
+    $this->template->stayTitle = $arrival ? 'Pokyny k príchodu' : 'Presunutie rezervácie';
+    $this->template->placeholderNames = BookingStayEmailTemplate::placeholders($event);
+    $this->template->arrivalActive = $arrival && $this->mailTemplates->hasSavedStayTemplate($event, $locale);
+    $hasMap = $arrival && $this->mailTemplates->hasArrivalAttachment();
+    $this->template->hasArrivalMap = $hasMap;
+
+    $sample = BookingStayEmailTemplate::content(
+      $event,
+      [
+        'booking_id' => 42,
+        'guest_name' => $locale === 'en' ? 'Test guest' : 'Testovací hosť',
+        'arrival_date' => '2027-01-15',
+        'departure_date' => '2027-01-17',
+        'old_arrival_date' => '2027-01-10',
+        'old_departure_date' => '2027-01-12',
+      ],
+      'kontakt@example.test',
+      '+421 900 000 000',
+      $locale === 'en' ? 'Example address' : 'Fiktívna adresa',
+      $this->mailTemplates->stayTemplate($event, $locale),
+      $locale,
+      $this->mailTemplates->checkInTime(),
+      $hasMap,
+    );
+    $this->template->emailPreviewSubject = $sample['subject'];
+    $this->template->emailPreviewHtml = PaymentEmailTemplate::htmlDocument(
+      $sample['html'], $sample['show_logo'], true, '/assets/images/logo.png', $locale,
+    );
+  }
+
+  protected function createComponentStayTemplateForm(): Form
+  {
+    $event = $this->getAction();
+    if (!in_array($event, ['rescheduled', 'arrival'], true)) {
+      $this->error();
+    }
+
+    $locale = $this->editorLocale();
+    $form = $this->mailForms->createTemplate($this->mailTemplates->stayTemplate($event, $locale));
+    if ($event === 'arrival') {
+      $form->addText('check_in_time', 'Čas príchodu (slovenský čas)')
+        ->setHtmlType('time')
+        ->setRequired('Zadajte čas príchodu.')
+        ->setDefaultValue($this->mailTemplates->checkInTime());
+      $form->addUpload('map_pdf', 'Mapka k príchodu (PDF, max. 5 MB)')
+        ->setHtmlAttribute('accept', 'application/pdf');
+      $form->addCheckbox('remove_map', 'Odstrániť uloženú mapku');
+    }
+
+    $form->onSuccess[] = function (Form $form) use ($event, $locale): void {
+      $restore = $form->getComponent('restore');
+      if ($restore instanceof \Nette\Forms\Controls\SubmitButton && $restore->isSubmittedBy()) {
+        $this->mailTemplates->resetStayTemplate($event, $locale);
+        $this->flashMessage('Predvolená šablóna bola obnovená.', 'success');
+        $this->redirect('this');
+      }
+
+      $values = $form->getValues('array');
+      $map = null;
+      try {
+        $upload = $values['map_pdf'] ?? null;
+        if ($upload instanceof FileUpload && $upload->hasFile()) {
+          if (!$upload->isOk() || $upload->getSize() > 5242880 || $upload->getContentType() !== 'application/pdf') {
+            throw new InvalidArgumentException('Nahrajte platný PDF súbor s veľkosťou najviac 5 MB.');
+          }
+          $map = $upload->getContents();
+          if (!is_string($map)) {
+            throw new InvalidArgumentException('PDF prílohu sa nepodarilo načítať.');
+          }
+        }
+        $this->mailTemplates->saveStayTemplate(
+          $event, (string) $values['subject'], (string) $values['body'], (bool) $values['show_logo'], $locale,
+          $event === 'arrival' ? (string) $values['check_in_time'] : null,
+          $map, (bool) ($values['remove_map'] ?? false),
+        );
+      } catch (InvalidArgumentException $error) {
+        $form->addError($error->getMessage());
+        return;
+      }
+
+      $this->flashMessage('E-mailová šablóna bola uložená.', 'success');
+      $this->redirect('this');
+    };
+
+    return $form;
   }
 
   /**

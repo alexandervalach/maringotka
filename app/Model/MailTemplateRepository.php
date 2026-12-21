@@ -9,6 +9,7 @@ use App\Components\Mail\BookingConfirmationEmailTemplate;
 use App\Components\Mail\BookingPaymentReceivedEmailTemplate;
 use App\Components\Mail\BookingCancellationEmailTemplate;
 use App\Components\Mail\BookingMailEnglishDefaults;
+use App\Components\Mail\BookingStayEmailTemplate;
 use App\Infrastructure\Database\ConnectionFactory;
 use Nette\Database\Explorer;
 
@@ -167,5 +168,91 @@ final class MailTemplateRepository
   public function resetCancelled(string $locale = 'sk'): void
   {
     $this->database->query('DELETE FROM booking_mail_templates WHERE template_key = ?', self::key('cancelled', $locale));
+  }
+
+  /** @return array{subject: string, body: string, show_logo: bool} */
+  public function stayTemplate(string $event, string $locale): array
+  {
+    $defaults = BookingStayEmailTemplate::defaults($event, $locale);
+    $row = $this->database->query(
+      'SELECT subject, body, show_logo FROM booking_mail_templates WHERE template_key = ?',
+      self::key($event, $locale),
+    )->fetch();
+
+    return $row === null ? $defaults : [
+      'subject' => (string) $row['subject'],
+      'body' => (string) $row['body'],
+      'show_logo' => (bool) $row['show_logo'],
+    ];
+  }
+
+  public function saveStayTemplate(string $event, string $subject, string $body, bool $showLogo, string $locale, ?string $checkInTime = null, ?string $mapPdf = null, bool $removeMap = false): void
+  {
+    BookingStayEmailTemplate::validate($event, $subject, $body);
+    if ($checkInTime !== null) {
+      BookingStayEmailTemplate::validateCheckInTime($checkInTime);
+    }
+
+    if ($mapPdf !== null && (strlen($mapPdf) > 5242880 || !str_starts_with($mapPdf, '%PDF-'))) {
+      throw new \InvalidArgumentException('Príloha musí byť PDF do 5 MB.');
+    }
+    $this->database->beginTransaction();
+    try {
+      $this->database->query(
+        'INSERT INTO booking_mail_templates (template_key, subject, body, show_logo, updated_at)'
+        . ' VALUES (?, ?, ?, ?, now()) ON CONFLICT (template_key) DO UPDATE SET'
+        . ' subject = EXCLUDED.subject, body = EXCLUDED.body,'
+        . ' show_logo = EXCLUDED.show_logo, updated_at = now()',
+        self::key($event, $locale), $subject, $body, $showLogo,
+      );
+      if ($event === 'arrival' && $checkInTime !== null) {
+        $this->database->query(
+          "INSERT INTO public_settings (key, value) VALUES ('booking_check_in_time', ?)"
+          . ' ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()',
+          $checkInTime,
+        );
+      }
+      if ($event === 'arrival') {
+        if ($mapPdf !== null) {
+          $this->database->query(
+            "INSERT INTO booking_arrival_attachment (id, document) VALUES (1, decode(?, 'base64'))"
+            . ' ON CONFLICT (id) DO UPDATE SET document = EXCLUDED.document',
+            base64_encode($mapPdf),
+          );
+        } elseif ($removeMap) {
+          $this->database->query('DELETE FROM booking_arrival_attachment WHERE id = 1');
+        }
+      }
+      $this->database->commit();
+    } catch (\Throwable $error) {
+      $this->database->rollBack();
+      throw $error;
+    }
+  }
+
+  public function resetStayTemplate(string $event, string $locale): void
+  {
+    BookingStayEmailTemplate::placeholders($event);
+    $this->database->query('DELETE FROM booking_mail_templates WHERE template_key = ?', self::key($event, $locale));
+  }
+
+  public function checkInTime(): string
+  {
+    $row = $this->database->query("SELECT value FROM public_settings WHERE key = 'booking_check_in_time'")->fetch();
+    return $row === null ? BookingStayEmailTemplate::DEFAULT_CHECK_IN_TIME : (string) $row['value'];
+  }
+
+  public function hasArrivalAttachment(): bool
+  {
+    return $this->database->query('SELECT id FROM booking_arrival_attachment WHERE id = 1')->fetch() !== null;
+  }
+
+  public function hasSavedStayTemplate(string $event, string $locale): bool
+  {
+    BookingStayEmailTemplate::placeholders($event);
+    return $this->database->query(
+      'SELECT template_key FROM booking_mail_templates WHERE template_key = ?',
+      self::key($event, $locale),
+    )->fetch() !== null;
   }
 }

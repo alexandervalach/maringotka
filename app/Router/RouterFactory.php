@@ -52,6 +52,8 @@ final class RouterFactory
       'action' => 'paid',
     ]);
 
+    $router->addRoute('admin/mail-templates/rescheduled', 'PaymentSettings:rescheduled');
+    $router->addRoute('admin/mail-templates/arrival', 'PaymentSettings:arrival');
     $router->addRoute('admin/mail-templates/cancelled', 'PaymentSettings:cancelled');
     $router->addRoute('admin/mail-templates/received', 'PaymentSettings:received');
     $router->addRoute('admin/mail-templates', 'PaymentSettings:received');

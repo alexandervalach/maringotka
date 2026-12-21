@@ -1,0 +1,46 @@
+{layout '../@admin.latte'}
+{block pageTitle}Mailové šablóny – {$stayTitle}{/block}
+{block content}
+<main class="container inner-page cms-editor booking-payment-settings">
+  <section class="info-card">
+    <h1>Mailové šablóny</h1>
+    <div class="mail-template-locale" aria-labelledby="mail-template-locale-label">
+      <div class="mail-template-locale__switch" role="group" aria-labelledby="mail-template-locale-label">
+        <a href="{link this, mailLocale => 'sk'}" class="mail-template-locale__option {$mailLocale === 'sk' ? 'is-active' : ''}" aria-current="{$mailLocale === 'sk' ? 'true' : 'false'}">Slovenčina</a>
+        <a href="{link this, mailLocale => 'en'}" class="mail-template-locale__option {$mailLocale === 'en' ? 'is-active' : ''}" aria-current="{$mailLocale === 'en' ? 'true' : 'false'}">English</a>
+      </div>
+    </div>
+    {include '_navigation.latte', current: $stayEvent}
+  </section>
+  <section class="info-card">
+    <h2>{$stayTitle}</h2>
+    {if $stayEvent === 'arrival'}
+      <p class="booking-payment__hint">Pokyny sa posielajú iba pri uhradenej rezervácii, 72 hodín pred nastaveným časom príchodu alebo po úhrade, ak už lehota začala. Čas a PDF príloha sú spoločné pre oba jazyky.</p>
+      <p class="booking-payment__hint">{if $arrivalActive}<strong>Šablóna pre tento jazyk je uložená.</strong>{else}<strong>Šablóna pre tento jazyk zatiaľ nie je uložená.</strong> Pred uložením doplňte prístupové údaje do textu.{/if}</p>
+    {else}
+      <p class="booking-payment__hint">Šablóna oznámenia obsahuje pôvodný a nový termín rezervácie.</p>
+    {/if}
+    <p class="booking-payment__hint">Značky: {foreach $placeholderNames as $name}<code>{= '{{' . $name . '}}'}</code>{if !$iterator->isLast()}, {/if}{/foreach}. Číslo rezervácie a dátumy sú povinné; pri presunutí aj pôvodné dátumy.</p>
+    {foreach $flashes as $flash}<p role="status" class="booking-payment__notice">{$flash->message}</p>{/foreach}
+    <div class="cms-form booking-payment-settings__form">
+      {form stayTemplateForm}
+        <ul class="cms-form-errors" n:if="$form->hasErrors()"><li n:foreach="$form->getErrors() as $error">{$error}</li></ul>
+        {label subject /}{input subject}
+        {label body /}{input body}
+        <div>{input show_logo}{label show_logo /}</div>
+        {if $stayEvent === 'arrival'}
+          {label check_in_time /}{input check_in_time}
+          {label map_pdf /}{input map_pdf}
+          <p class="booking-payment__hint">{if $hasArrivalMap}PDF mapka je uložená.{else}PDF mapka zatiaľ nie je uložená.{/if}</p>
+          <div>{input remove_map}{label remove_map /}</div>
+        {/if}
+        <div>{input save} {input restore}</div>
+      {/form}
+    </div>
+    <h3>Náhľad šablóny (fiktívna rezervácia)</h3>
+    <p><strong>Predmet:</strong> {$emailPreviewSubject}</p>
+    <iframe title="Náhľad e-mailovej šablóny" sandbox="" srcdoc="{$emailPreviewHtml}" class="admin-mail-preview"></iframe>
+    <p class="booking-payment__hint">Náhľad sa aktualizuje po uložení. V skutočnom e-maile sa doplnia údaje konkrétnej rezervácie.</p>
+  </section>
+</main>
+{/block}

@@ -11,6 +11,14 @@
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h14v20l-3-2-4 2-4-2-3 2z"/><path d="M8 7h8m-8 4h8m-8 5h5"/><path d="M16.7 15.7c-.4.4-.9.6-1.5.6a2 2 0 0 1 0-4c.6 0 1.1.2 1.5.6"/></svg>
     <span><strong>Potvrdenie prijatia platby</strong><small>Automaticky po označení úhrady, faktúra v PDF</small></span>
   </a>
+  <a class="mail-template-picker__item" href="/admin/mail-templates/rescheduled" {if $current === 'rescheduled'}aria-current="page"{/if}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4m8-4v4M4 9h16M8 15h8m-3-3 3 3-3 3"/></svg>
+    <span><strong>Presunutie rezervácie</strong><small>Oznámenie pôvodného a nového termínu</small></span>
+  </a>
+  <a class="mail-template-picker__item" href="/admin/mail-templates/arrival" {if $current === 'arrival'}aria-current="page"{/if}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    <span><strong>Pokyny k príchodu</strong><small>Automaticky 72 hodín pred pobytom</small></span>
+  </a>
   <a class="mail-template-picker__item" href="/admin/mail-templates/cancelled" {if $current === 'cancelled'}aria-current="page"{/if}>
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 8 8 8m0-8-8 8"/></svg>
     <span><strong>Zrušenie rezervácie</strong><small>Oznámenie zákazníkovi po zrušení pobytu</small></span>
