@@ -7,6 +7,7 @@ namespace App\Model;
 use App\Infrastructure\Database\ConnectionFactory;
 use DomainException;
 use InvalidArgumentException;
+use Nette\Database\DriverException;
 
 /**
  * Lists booking requests and performs administrator decisions atomically.
@@ -199,6 +200,53 @@ final class BookingManagementRepository extends Repository
       $bookingId,
       'PAY by square QR vygenerovaný administrátorom',
     );
+  }
+
+  /**
+   * Moves a confirmed booking without changing its original commercial snapshot.
+   * PostgreSQL validates the deadline, original dates, horizon and availability
+   * and records the audit event in the same transaction.
+   */
+  public function reschedule(int $id, string $expectedArrival, string $expectedDeparture, string $newArrival, string $reason): void
+  {
+    $expectedArrival = BookingHorizonRepository::validateDate($expectedArrival);
+    $expectedDeparture = BookingHorizonRepository::validateDate($expectedDeparture);
+    $newArrival = BookingHorizonRepository::validateDate($newArrival);
+    $reason = trim($reason);
+
+    if ($id < 1 || $reason === '' || mb_strlen($reason) > 300) {
+      throw new InvalidArgumentException('Zadajte dôvod presunu (najviac 300 znakov).');
+    }
+
+    try {
+      $this->database->query(
+        'SELECT reschedule_confirmed_booking(?, CAST(? AS date), CAST(? AS date), CAST(? AS date), ?)',
+        $id,
+        $expectedArrival,
+        $expectedDeparture,
+        $newArrival,
+        $reason,
+      );
+    } catch (DriverException $error) {
+      $message = match ((string) $error->getCode()) {
+        'P5101' => 'Neplatné údaje presunu.',
+        'P5102' => 'Presunúť možno iba potvrdenú rezerváciu.',
+        'P5103' => 'Termín bol medzičasom zmenený. Obnovte stránku.',
+        'P5104' => 'Lehota na presun termínu (48 hodín) uplynula.',
+        'P5105' => 'Vyberte iný budúci dátum príchodu.',
+        'P5106' => 'Nový termín prekračuje povolený termín rezervácií.',
+        'P5107' => 'Nový príchod nezodpovedá platnosti darčekového poukazu.',
+        'P5108' => 'Pri vrátenej alebo práve vracanej platbe nie je presun možný.',
+        '22007', '22008' => 'Zadajte platný dátum príchodu.',
+        '23P01' => 'Nový termín nie je voľný alebo obsahuje dni mimo prevádzky.',
+        '40P01', '40001' => 'Termín sa práve mení. Obnovte stránku a skúste znova.',
+        default => null,
+      };
+      if ($message === null) {
+        throw $error;
+      }
+      throw new DomainException($message, 0, $error);
+    }
   }
 
   /**

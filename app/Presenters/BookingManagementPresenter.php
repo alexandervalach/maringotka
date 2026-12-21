@@ -16,6 +16,9 @@ use App\Model\BookingManagementRepository;
 use App\Model\BookingPaymentRepository;
 use App\Model\BookingPaymentDetails;
 use App\Model\BookingPaymentQr;
+use DateTimeImmutable;
+use DateTimeInterface;
+use DateTimeZone;
 use DomainException;
 use InvalidArgumentException;
 use RuntimeException;
@@ -122,6 +125,19 @@ final class BookingManagementPresenter extends BasePresenter
     }
     $this->template->request = $request;
     $this->template->bookingHistory = $this->bookings->history($id);
+    $arrival = self::bookingDate($request['arrival_date']);
+    $departure = self::bookingDate($request['departure_date']);
+    $zone = new DateTimeZone('Europe/Bratislava');
+    $start = new DateTimeImmutable($arrival, $zone);
+    $end = new DateTimeImmutable($departure, $zone);
+    $deadline = $start->setTimestamp($start->getTimestamp() - 172800);
+    $this->template->rescheduleNights = (int) $start->diff($end)->format('%a');
+    $this->template->rescheduleDeadline = $deadline->format('d. m. Y H:i');
+    $this->template->rescheduleAvailable = $request['status'] === 'confirmed'
+      && new DateTimeImmutable('now', $zone) <= $deadline;
+    $rescheduleForm = $this->getComponent('rescheduleForm');
+    assert($rescheduleForm instanceof Form);
+    $this->template->rescheduleSubmitted = (bool) $rescheduleForm->isSubmitted();
     $payment = $this->payments->forBooking($id);
     $this->template->payment = $payment;
     $this->template->invoice = $this->invoices->forBooking($id);
@@ -303,6 +319,49 @@ final class BookingManagementPresenter extends BasePresenter
 
       $this->redirect('this');
     };
+    return $form;
+  }
+
+  /** Normalize database DATE values without shifting their calendar day. */
+  private static function bookingDate(mixed $value): string
+  {
+    return $value instanceof DateTimeInterface ? $value->format('Y-m-d') : (string) $value;
+  }
+
+  /** A separate admin-only POST action; the booking ID comes from actionEdit(). */
+  protected function createComponentRescheduleForm(): Form
+  {
+    $form = $this->forms->createReschedule();
+
+    if ($this->getHttpRequest()->isMethod('GET')) {
+      $request = $this->bookings->requestById($this->editingId);
+      if ($request !== null) {
+        $form->setDefaults([
+          'expected_arrival' => self::bookingDate($request['arrival_date']),
+          'expected_departure' => self::bookingDate($request['departure_date']),
+        ]);
+      }
+    }
+
+    $form->onSuccess[] = function (Form $form): void {
+      $values = $form->getValues('array');
+      try {
+        $this->bookings->reschedule(
+          $this->editingId,
+          (string) $values['expected_arrival'],
+          (string) $values['expected_departure'],
+          (string) $values['new_arrival'],
+          (string) $values['reason'],
+        );
+      } catch (DomainException | InvalidArgumentException $error) {
+        $form->addError($error->getMessage());
+        return;
+      }
+
+      $this->flashMessage('Termín rezervácie bol zmenený. Informujte hosťa o novom termíne.', 'success');
+      $this->redirect('this');
+    };
+
     return $form;
   }
 

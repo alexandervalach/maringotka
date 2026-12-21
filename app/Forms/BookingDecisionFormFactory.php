@@ -42,6 +42,25 @@ final class BookingDecisionFormFactory extends FormFactory
     return $form;
   }
 
+  /** Creates a separate CSRF-protected form for a date change. */
+  public function createReschedule(): Form
+  {
+    $form = parent::create();
+    $form->addHidden('expected_arrival');
+    $form->addHidden('expected_departure');
+    $form->addText('new_arrival', 'Nový deň príchodu')
+      ->setHtmlType('date')
+      ->setRequired('Vyberte nový deň príchodu.');
+    $form->addTextArea('reason', 'Dôvod zmeny termínu')
+      ->setRequired('Uveďte dôvod zmeny termínu.')
+      ->setMaxLength(300)
+      ->setHtmlAttribute('rows', 3);
+    $form->addSubmit('move', 'Presunúť rezerváciu')
+      ->setHtmlAttribute('class', 'admin-save-button');
+
+    return $form;
+  }
+
   /**
    * Creates a form for an immediate manual payment-status change.
    *

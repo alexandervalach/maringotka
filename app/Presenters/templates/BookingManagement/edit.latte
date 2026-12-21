@@ -7,6 +7,7 @@
   <nav aria-label="Administrácia"><a class="back-link" href="{$bookingBackUrl}">← Späť na prehľad rezervácií</a></nav>
   <section class="info-card">
     <h1>Rezervácia č. {$request['id']}</h1>
+    {include '../_adminFlashes.latte'}
     <p><strong>Termín:</strong> {$request['arrival_date']|date:'d. m. Y'} – {$request['departure_date']|date:'d. m. Y'}</p>
     <p><strong>Stav:</strong> {$request['status']}</p>
     <p><strong>Meno:</strong> {$request['guest_name']}</p>
@@ -55,6 +56,33 @@
       {if $request['decision_reason']}<p><strong>Dôvod rozhodnutia:</strong> {$request['decision_reason']}</p>{/if}
     {/if}
   </section>
+
+  {if $request['status'] === 'confirmed' || $rescheduleSubmitted}
+    <section class="info-card">
+      <h2>Presunutie rezervácie</h2>
+      <p>Lehota na zmenu termínu: <strong>{$rescheduleDeadline}</strong> (slovenský čas).</p>
+      {if $rescheduleAvailable || $rescheduleSubmitted}
+        <p>Po dohode s hosťom vyberte nový príchod. Počet nocí ({$rescheduleNights}), cena, služby a evidovaná platba zostanú nezmenené. Odchod sa vypočíta automaticky.</p>
+        <p><a href="/admin/booking-calendar" target="_blank" rel="noopener noreferrer">Overiť voľné termíny v kalendári</a></p>
+        <div class="cms-form booking-admin-form">
+          {form rescheduleForm}
+            <ul class="cms-form-errors" n:if="$form->hasErrors()">
+              <li n:foreach="$form->getErrors() as $error">{$error}</li>
+            </ul>
+            {label new_arrival /}
+            {input new_arrival}
+            {label reason /}
+            {input reason}
+            {input move}
+          {/form}
+        </div>
+        <p>Po uložení informujte hosťa o novom termíne. Nový e-mail sa zatiaľ neposiela automaticky.</p>
+        <p n:if="$invoice !== null">Už vystavená faktúra sa presunom nemení.</p>
+      {else}
+        <p>Lehota na presun rezervácie uplynula.</p>
+      {/if}
+    </section>
+  {/if}
 
   {if $payment !== null && $payment['total_cents'] === 0}
     <section class="info-card booking-payment">
@@ -223,6 +251,7 @@
                   {elseif $event['event_type'] === 'qr_generated'}QR kód vygenerovaný
                   {elseif $event['event_type'] === 'mail_summary'}Staršie odoslanie e-mailu
                   {elseif $event['event_type'] === 'invoice_issued'}Faktúra vystavená
+                  {elseif $event['event_type'] === 'rescheduled'}Termín rezervácie zmenený
                   {else}Udalosť rezervácie{/if}
                 </td>
                 <td>
