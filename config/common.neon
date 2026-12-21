@@ -16,6 +16,9 @@ services:
   - App\Presenters\LegalPresenter
   - App\Model\ContactRepository
   - App\Forms\ContactFormFactory
+  - App\Model\OperatorSettingsRepository
+  - App\Forms\OperatorSettingsFormFactory
+  - App\Presenters\OperatorSettingsPresenter
   - App\Presenters\PricingPresenter
   - App\Model\PricingRepository
   - App\Forms\PricingFormFactory

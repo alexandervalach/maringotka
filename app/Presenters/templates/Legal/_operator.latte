@@ -1,0 +1,11 @@
+{if $operator !== null}
+  <p><strong>{_'messages.legal.operator.tradeNameLabel'}:</strong> {$operator['trade_name']}</p>
+  <p><strong>{_'messages.legal.operator.registeredAddressLabel'}:</strong> {$operator['registered_address']}</p>
+  <p><strong>{_'messages.legal.operator.icoLabel'}:</strong> {$operator['ico']}</p>
+  <p><strong>{_'messages.legal.operator.responsiblePersonLabel'}:</strong> {$operator['responsible_person']}</p>
+  <p><strong>{_'messages.legal.operator.establishmentLabel'}:</strong> {$operator['establishment']}</p>
+  <p><strong>{_'messages.legal.operator.establishmentAddressLabel'}:</strong> {$operator['establishment_address']}</p>
+{else}
+  <p>{_'messages.legal.operator.notConfigured'}</p>
+{/if}
+<p><a href="{$contactPath}">{_'messages.navigation.contact'}</a></p>

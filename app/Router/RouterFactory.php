@@ -42,6 +42,7 @@ final class RouterFactory
     $router->addRoute('admin/bookings', ['presenter' => 'BookingManagement', 'action' => 'default']);
     $router->addRoute('admin/booking-blackouts', ['presenter' => 'BookingBlackout', 'action' => 'default']);
     $router->addRoute('admin/booking-settings', ['presenter' => 'BookingSettings', 'action' => 'default']);
+    $router->addRoute('admin/operator-settings', ['presenter' => 'OperatorSettings', 'action' => 'default']);
     $router->addRoute('admin/payment-settings', 'PaymentSettings:default');
     $router->addRoute('admin/mail-templates/payment', 'PaymentSettings:paymentEmail');
     $router->addRoute('admin/mail-templates/confirmed', 'PaymentSettings:confirmed');
