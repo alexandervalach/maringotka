@@ -369,3 +369,6 @@ legal.paymentInformation.contactText: "If you encounter technical problems or ha
 legal.paymentInformation.operatorContactBefore: "For enquiries about your booking, gift voucher or a change of stay dates, please contact"
 legal.paymentInformation.operatorContactLink: "the Maringotka operator"
 legal.paymentInformation.country: "Czech Republic"
+legal.terms.paymentInformationText: "Details on online payments and the payment gateway provider’s contact information are available on the"
+legal.privacy.comgateText: "You do not enter card details or online banking credentials on our website. For further information on the processing of data during online payments, please see"
+legal.privacy.comgateLink: "Comgate – information on the processing of personal data"

@@ -14,6 +14,13 @@
     <p>{_'messages.legal.privacy.basisText'}</p>
     <h2>{_'messages.legal.privacy.recipientsTitle'}</h2>
     <p>{_'messages.legal.privacy.recipientsText'}</p>
+    <p>{_'messages.legal.privacy.comgateText'}
+      {if $locale === 'sk'}
+        <a href="https://www.comgate.eu/files/2024-sk-informacie-o-spracovani-osobnych-udajov-2022-02-25.pdf" target="_blank" rel="noopener noreferrer">{_'messages.legal.privacy.comgateLink'}</a>.
+      {else}
+        <a href="https://www.comgate.eu/files/gdpr-data-processing-en.pdf" target="_blank" rel="noopener noreferrer">{_'messages.legal.privacy.comgateLink'}</a>.
+      {/if}
+    </p>
     <h2>{_'messages.legal.privacy.turnstileTitle'}</h2>
     <p>{_'messages.legal.privacy.turnstileText'} <a href="https://www.cloudflare.com/en-gb/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer">{_'messages.legal.turnstileLink'}</a>.</p>
     <h2>{_'messages.legal.privacy.technicalStorageTitle'}</h2>

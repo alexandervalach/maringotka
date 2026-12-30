@@ -371,3 +371,6 @@ legal.paymentInformation.contactText: "V prípade technických problémov alebo 
 legal.paymentInformation.operatorContactBefore: "Otázky týkajúce sa rezervácie, darčekového poukazu alebo zmeny termínu pobytu riešte priamo s"
 legal.paymentInformation.operatorContactLink: "prevádzkovateľom Maringotky"
 legal.paymentInformation.country: "Česká republika"
+legal.terms.paymentInformationText: "Podrobnosti o online platbách a kontakty na poskytovateľa platobnej brány nájdete na stránke"
+legal.privacy.comgateText: "Údaje platobnej karty ani prihlasovacie údaje do bankovníctva nezadávate na našom webe. Ďalšie informácie o spracúvaní údajov pri online platbách poskytuje"
+legal.privacy.comgateLink: "Comgate – informácie o spracúvaní osobných údajov"
