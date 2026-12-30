@@ -208,6 +208,10 @@ a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px soli
 .site-footer p { margin: 0; font-size: var(--text-sm); line-height: 1.65; }
 .site-footer a { font-size: 1.4rem; text-decoration: none; }
 .site-footer .footer-legal-link { font-size: inherit; text-decoration: underline; }
+.site-footer .footer-content { min-width: 0; display: flex; flex-direction: column; gap: var(--s3); }
+.site-footer .footer-payments { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.site-footer .footer-payments img { display: block; object-fit: contain; }
+.site-footer .footer-payments a { display: block; }
 
 .cms-form .legal-confirmation { margin-top: var(--s5); }
 .cms-form .legal-confirmation label { display: inline; margin: 0; font-weight: 600; }

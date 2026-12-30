@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#405e48">
     <title>{$title} | Maringotka na Závadke</title>
     <link rel="icon" type="image/png" href="/assets/images/media/logo-64.png">
-    <link rel="stylesheet" href="/assets/css/site.css?v=0.1.2">
+    <link rel="stylesheet" href="/assets/css/site.css?v=0.1.3">
 </head>
 <body>
 <a class="skip-link" href="#main">{_'messages.navigation.skip'}</a>
@@ -48,11 +48,21 @@
 </header>
 {include content}
 <footer class="site-footer">
+  <div class="footer-content">
     <p>© {date('Y')} Maringotka na Závadke · {_'messages.footer.description'}
       · <a href="{$paths['terms']}" class="footer-legal-link">{_'messages.legal.terms.title'}</a>
       · <a href="{$paths['privacy']}" class="footer-legal-link">{_'messages.legal.privacy.title'}</a>
+      · <a href="{$paths['paymentInformation']}" class="footer-legal-link">{_'messages.legal.paymentInformation.title'}</a>
     </p>
-    <a href="#top" aria-label="{_'messages.common.backToTop'}">↑</a>
+    <div class="footer-payments">
+      <a href="https://www.comgate.eu/cs/platebni-brana" target="_blank" rel="noopener noreferrer">
+        <img src="/assets/images/payments/comgate.svg" width="104" height="24" alt="Comgate" decoding="async">
+      </a>
+      <img src="/assets/images/payments/visa.svg" width="49" height="30" alt="Visa" decoding="async">
+      <img src="/assets/images/payments/mastercard.svg" width="42" height="30" alt="Mastercard" decoding="async">
+    </div>
+  </div>
+  <a href="#top" aria-label="{_'messages.common.backToTop'}">↑</a>
 </footer>
 </body>
 </html>
