@@ -23,6 +23,7 @@ final class PublicRoutes
     'booking' => ['sk' => 'rezervacia', 'en' => 'en/booking'],
     'terms' => ['sk' => 'obchodne-podmienky', 'en' => 'en/terms-and-conditions'],
     'privacy' => ['sk' => 'ochrana-osobnych-udajov', 'en' => 'en/privacy-policy'],
+    'paymentInformation' => ['sk' => 'platobne-informacie', 'en' => 'en/payment-information'],
   ];
 
   /**

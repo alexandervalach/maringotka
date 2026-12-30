@@ -113,7 +113,7 @@ final class RouterFactory
             'booking' => 'Booking',
             'surroundings' => 'Surroundings',
             'voucher' => 'Voucher',
-            'terms', 'privacy' => 'Legal',
+            'terms', 'privacy', 'paymentInformation' => 'Legal',
             default => 'Homepage',
           },
           'action' => in_array($action, ['contact', 'pricing', 'gallery', 'booking', 'surroundings', 'voucher'], true) ? 'default' : $action,

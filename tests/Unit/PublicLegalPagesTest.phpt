@@ -31,7 +31,8 @@ foreach (['sk', 'en'] as $locale) {
 
 $router = RouterFactory::createRouter();
 foreach (['terms' => ['sk' => '/obchodne-podmienky', 'en' => '/en/terms-and-conditions'],
-  'privacy' => ['sk' => '/ochrana-osobnych-udajov', 'en' => '/en/privacy-policy']] as $action => $paths) {
+  'privacy' => ['sk' => '/ochrana-osobnych-udajov', 'en' => '/en/privacy-policy'],
+  'paymentInformation' => ['sk' => '/platobne-informacie', 'en' => '/en/payment-information']] as $action => $paths) {
   Assert::same($paths, PublicRoutes::languageUrlsFor($action));
   foreach ($paths as $locale => $path) {
     $match = $router->match(new Request(new UrlScript('http://localhost' . $path, '/index.php')));
