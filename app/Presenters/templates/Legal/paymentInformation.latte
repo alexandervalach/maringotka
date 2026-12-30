@@ -1,0 +1,31 @@
+{block content}
+<main id="main" class="inner-page container legal-page">
+  <p class="eyebrow inner-eyebrow">Maringotka na Závadke</p>
+  <h1>{_'messages.legal.paymentInformation.title'}</h1>
+  <p class="page-lead">{_'messages.legal.paymentInformation.intro'}</p>
+  <section class="info-card">
+    <h2>{_'messages.legal.paymentInformation.providerTitle'}</h2>
+    <p>{_'messages.legal.paymentInformation.providerBefore'} <a href="https://www.comgate.eu/cs/platebni-brana" target="_blank" rel="noopener noreferrer">Comgate</a>. {_'messages.legal.paymentInformation.providerAfter'}</p>
+    <p n:if="!$onlinePaymentEnabled">{_'messages.legal.paymentInformation.unavailable'}</p>
+    <h2>{_'messages.legal.paymentInformation.cardTitle'}</h2>
+    <p>{_'messages.legal.paymentInformation.cardText'}</p>
+    <p><a href="https://help.comgate.eu/v1/docs/cs/platby-kartou" target="_blank" rel="noopener noreferrer">{_'messages.legal.paymentInformation.cardLink'}</a></p>
+    <h2>{_'messages.legal.paymentInformation.bankTitle'}</h2>
+    <p>{_'messages.legal.paymentInformation.bankText'}</p>
+    <p><a href="https://help.comgate.eu/docs/bankovni-prevody" target="_blank" rel="noopener noreferrer">{_'messages.legal.paymentInformation.bankLink'}</a></p>
+    <h2>{_'messages.legal.paymentInformation.confirmationTitle'}</h2>
+    <p>{_'messages.legal.paymentInformation.confirmationText'}</p>
+    <h2>{_'messages.legal.paymentInformation.contactTitle'}</h2>
+    <p>{_'messages.legal.paymentInformation.contactText'}</p>
+    <p>
+      <strong>Comgate, a.s.</strong><br>
+      Gočárova třída 1754/48b<br>
+      500 02 Hradec Králové<br>
+      {_'messages.legal.paymentInformation.country'}<br>
+      <a href="mailto:podpora@comgate.cz">podpora@comgate.cz</a><br>
+      <a href="tel:+420228224267">+420 228 224 267</a>
+    </p>
+    <p>{_'messages.legal.paymentInformation.operatorContactBefore'} <a href="{$paths['contact']}">{_'messages.legal.paymentInformation.operatorContactLink'}</a>.</p>
+  </section>
+</main>
+{/block}
